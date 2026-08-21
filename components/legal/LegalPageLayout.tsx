@@ -2,7 +2,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Section } from '@/components/ui/Section';
 import { Container } from '@/components/ui/Container';
-import { homeContent } from '@/content/home';
+import { landingDentalContent } from '@/content/landing-dental';
 import type { LegalContent } from '@/content/legal/types';
 
 type LegalPageLayoutProps = {
@@ -12,7 +12,7 @@ type LegalPageLayoutProps = {
 export function LegalPageLayout({ content }: LegalPageLayoutProps) {
   return (
     <>
-      <Header ctaLabel={homeContent.ctaLabel} ctaHref={homeContent.ctaHref} />
+      <Header ctaLabel={landingDentalContent.cta.primaryLabel} ctaHref="/empezar" />
 
       <main>
         <Section tone="light">

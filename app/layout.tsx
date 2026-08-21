@@ -2,7 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Figtree, JetBrains_Mono } from 'next/font/google';
 import { brand } from '@/config/brand';
-import { homeContent } from '@/content/home';
+import { landingDentalContent } from '@/content/landing-dental';
 import { UtmCapture } from '@/components/UtmCapture';
 import { CookieConsent } from '@/components/CookieConsent';
 
@@ -27,21 +27,21 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${brand.domain}`),
   title: {
-    default: homeContent.meta.title,
+    default: landingDentalContent.meta.title,
     template: `%s · ${brand.name}`,
   },
-  description: homeContent.meta.description,
+  description: landingDentalContent.meta.description,
   openGraph: {
     type: 'website',
     locale: 'es_ES',
     siteName: brand.name,
-    title: homeContent.meta.title,
-    description: homeContent.meta.description,
+    title: landingDentalContent.meta.title,
+    description: landingDentalContent.meta.description,
   },
   twitter: {
     card: 'summary_large_image',
-    title: homeContent.meta.title,
-    description: homeContent.meta.description,
+    title: landingDentalContent.meta.title,
+    description: landingDentalContent.meta.description,
   },
 };
 

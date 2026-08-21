@@ -1,8 +1,8 @@
 import { ImageResponse } from 'next/og';
 import { brand } from '@/config/brand';
-import { homeContent } from '@/content/home';
+import { landingDentalContent } from '@/content/landing-dental';
 
-export const alt = homeContent.meta.title;
+export const alt = landingDentalContent.meta.title;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -43,7 +43,7 @@ export default function Image() {
             maxWidth: 980,
           }}
         >
-          {homeContent.hero.headline}
+          {landingDentalContent.hero.headline}
         </div>
         <div style={{ display: 'flex', fontSize: 26, color: 'rgba(242, 244, 241, 0.65)' }}>
           {brand.domain}

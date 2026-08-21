@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { brand } from '@/config/brand';
 import { track } from '@/lib/analytics';
 import { Container } from '@/components/ui/Container';
+import { Button } from '@/components/ui/Button';
+import { landingDentalContent } from '@/content/landing-dental';
 
 const legalLinks = [
   { href: '/legal/aviso-legal', label: 'Aviso legal' },
@@ -48,6 +50,16 @@ export function Footer() {
               </Link>
             ))}
           </nav>
+          <Button
+            href={brand.calendlyUrl}
+            target="_blank"
+            rel="noopener"
+            onClick={() => track('calendly_click', { source: 'footer' })}
+            variant="secondary"
+            tone="light"
+          >
+            {landingDentalContent.cta.secondaryLabel}
+          </Button>
         </div>
       </Container>
     </footer>

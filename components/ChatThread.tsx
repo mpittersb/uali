@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 export type ChatMessageEstado = 'enviado' | 'entregado' | 'leido';
 
 export type ChatMessage = {
-  autor: 'cliente' | 'negocio';
+  autor: 'paciente' | 'clinica';
   texto: string;
   hora: string;
   estado?: ChatMessageEstado;
@@ -157,7 +157,7 @@ export function ChatThread({
   return (
     <div ref={ref} className={cn('flex w-full max-w-md flex-col gap-5', className)}>
       {messages.map((message, index) => {
-        const isNegocio = message.autor === 'negocio';
+        const isClinica = message.autor === 'clinica';
         const estado = message.estado ?? 'leido';
 
         return (
@@ -165,7 +165,7 @@ export function ChatThread({
             key={`${message.hora}-${index}`}
             className={cn(
               'flex flex-col gap-1.5 transition-all duration-500 ease-out',
-              isNegocio ? 'items-end' : 'items-start',
+              isClinica ? 'items-end' : 'items-start',
               inView ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
             )}
             style={{ transitionDelay: `${index * staggerMs}ms` }}
@@ -176,13 +176,13 @@ export function ChatThread({
                 mutedTextClasses[tone],
               )}
             >
-              {isNegocio ? 'Negocio' : 'Cliente'} · {message.hora}
-              {isNegocio && <DoubleCheck leido={estado === 'leido'} />}
+              {isClinica ? 'Clínica' : 'Paciente'} · {message.hora}
+              {isClinica && <DoubleCheck leido={estado === 'leido'} />}
             </span>
             <p
               className={cn(
                 'max-w-[85%] rounded-2xl px-4 py-3 text-body-sm leading-relaxed',
-                isNegocio
+                isClinica
                   ? 'bg-jade text-paper-warm'
                   : 'border border-ink/10 bg-paper-warm text-ink',
               )}

@@ -66,23 +66,23 @@ const faqItems: AccordionItemData[] = [
 
 const demoMessages: ChatMessage[] = [
   {
-    autor: 'cliente',
+    autor: 'paciente',
     texto: 'Hola, ¿tenéis hueco esta semana para una revisión?',
     hora: '22:40',
   },
   {
-    autor: 'negocio',
+    autor: 'clinica',
     texto: 'Claro. Tenemos hueco el jueves a las 10:00 o el viernes a las 17:30, ¿cuál prefieres?',
     hora: '22:41',
     estado: 'leido',
   },
   {
-    autor: 'cliente',
+    autor: 'paciente',
     texto: 'El jueves a las 10:00 me viene perfecto',
     hora: '07:52',
   },
   {
-    autor: 'negocio',
+    autor: 'clinica',
     texto: 'Cita confirmada para el jueves a las 10:00. Te escribimos un recordatorio el día antes.',
     hora: '07:53',
     estado: 'entregado',

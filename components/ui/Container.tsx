@@ -15,7 +15,7 @@ export function Container({ size = 'default', className, children, ...props }: C
     <div
       className={cn(
         'mx-auto w-full px-6 sm:px-8',
-        size === 'narrow' ? 'max-w-2xl' : 'max-w-6xl',
+        size === 'narrow' ? 'max-w-2xl' : 'max-w-[1200px]',
         className,
       )}
       {...props}
