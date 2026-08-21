@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Tokens de color. Formato "R G B" para poder aplicar opacidad con las
+     utilidades de Tailwind (bg-jade/10, text-ink/70, etc). No hardcodear
+     estos valores en ningún otro sitio: solo se definen aquí. */
+  --ink: 12 26 22; /* #0C1A16 */
+  --ink-soft: 22 48 42; /* #16302A */
+  --paper: 242 244 241; /* #F2F4F1 */
+  --paper-warm: 255 255 255; /* #FFFFFF */
+  --jade: 20 128 106; /* #14806A */
+  --amber: 245 183 47; /* #F5B72F */
+  --slate: 92 107 102; /* #5C6B66 */
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background-color: rgb(var(--paper));
+  color: rgb(var(--ink));
+  font-family: var(--font-figtree);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--jade));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
