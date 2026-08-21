@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 
 export type ChatMessageEstado = 'enviado' | 'entregado' | 'leido';
@@ -12,7 +12,7 @@ export type ChatMessage = {
   estado?: ChatMessageEstado;
 };
 
-type Tone = 'light' | 'dark';
+export type Tone = 'light' | 'dark';
 
 type ChatThreadProps = {
   messages: ChatMessage[];
@@ -35,7 +35,7 @@ const dotClasses: Record<Tone, string> = {
   dark: 'bg-paper/60',
 };
 
-function usePrefersReducedMotion(): boolean {
+export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
@@ -105,14 +105,14 @@ function DoubleCheck({ leido }: { leido: boolean }) {
   );
 }
 
-function TypingIndicator({
+export function TypingIndicator({
   visible,
-  delayMs,
-  tone,
+  delayMs = 0,
+  tone = 'light',
 }: {
   visible: boolean;
-  delayMs: number;
-  tone: Tone;
+  delayMs?: number;
+  tone?: Tone;
 }) {
   return (
     <div
@@ -138,6 +138,48 @@ function TypingIndicator({
   );
 }
 
+type ChatBubbleProps = {
+  message: ChatMessage;
+  tone?: Tone;
+  className?: string;
+  style?: CSSProperties;
+};
+
+/**
+ * Una burbuja + su etiqueta (autor, hora, doble check). Sin animación propia:
+ * quien la usa decide cómo aparece (scroll-reveal en ChatThread, entrada
+ * escalonada en HeroDemo) pasando className/style.
+ */
+export function ChatBubble({ message, tone = 'light', className, style }: ChatBubbleProps) {
+  const isClinica = message.autor === 'clinica';
+  const estado = message.estado ?? 'leido';
+
+  return (
+    <div
+      className={cn('flex flex-col gap-1.5', isClinica ? 'items-end' : 'items-start', className)}
+      style={style}
+    >
+      <span
+        className={cn(
+          'flex items-center gap-1.5 px-1 font-mono text-mono-sm uppercase',
+          mutedTextClasses[tone],
+        )}
+      >
+        {isClinica ? 'Clínica' : 'Paciente'} · {message.hora}
+        {isClinica && <DoubleCheck leido={estado === 'leido'} />}
+      </span>
+      <p
+        className={cn(
+          'max-w-[85%] rounded-2xl px-4 py-3 text-body-sm leading-relaxed',
+          isClinica ? 'bg-jade text-paper-warm' : 'border border-ink/10 bg-paper-warm text-ink',
+        )}
+      >
+        {message.texto}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Componente firma del proyecto: una conversación de WhatsApp en CSS puro.
  * Sin marco de app, sin verde de WhatsApp: burbujas flotando sobre el fondo
@@ -156,42 +198,18 @@ export function ChatThread({
 
   return (
     <div ref={ref} className={cn('flex w-full max-w-md flex-col gap-5', className)}>
-      {messages.map((message, index) => {
-        const isClinica = message.autor === 'clinica';
-        const estado = message.estado ?? 'leido';
-
-        return (
-          <div
-            key={`${message.hora}-${index}`}
-            className={cn(
-              'flex flex-col gap-1.5 transition-all duration-500 ease-out',
-              isClinica ? 'items-end' : 'items-start',
-              inView ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
-            )}
-            style={{ transitionDelay: `${index * staggerMs}ms` }}
-          >
-            <span
-              className={cn(
-                'flex items-center gap-1.5 px-1 font-mono text-mono-sm uppercase',
-                mutedTextClasses[tone],
-              )}
-            >
-              {isClinica ? 'Clínica' : 'Paciente'} · {message.hora}
-              {isClinica && <DoubleCheck leido={estado === 'leido'} />}
-            </span>
-            <p
-              className={cn(
-                'max-w-[85%] rounded-2xl px-4 py-3 text-body-sm leading-relaxed',
-                isClinica
-                  ? 'bg-jade text-paper-warm'
-                  : 'border border-ink/10 bg-paper-warm text-ink',
-              )}
-            >
-              {message.texto}
-            </p>
-          </div>
-        );
-      })}
+      {messages.map((message, index) => (
+        <ChatBubble
+          key={`${message.hora}-${index}`}
+          message={message}
+          tone={tone}
+          className={cn(
+            'transition-all duration-500 ease-out',
+            inView ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
+          )}
+          style={{ transitionDelay: `${index * staggerMs}ms` }}
+        />
+      ))}
       {escribiendo && (
         <TypingIndicator visible={inView} delayMs={messages.length * staggerMs} tone={tone} />
       )}

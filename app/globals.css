@@ -45,6 +45,20 @@ select {
   outline-offset: 2px;
 }
 
+/* Entrada de cada mensaje nuevo en la demo guionizada del hero (§8.1). Usa
+   animation (no transition) para que la regla de prefers-reduced-motion de
+   abajo la neutralice sin lógica JS aparte. */
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

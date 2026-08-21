@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Accordion, type AccordionItemData } from '@/components/ui/Accordion';
 import { ChatThread } from '@/components/ChatThread';
+import { Calculator } from '@/components/Calculator';
+import { HeroDemo } from '@/components/HeroDemo';
 import {
   IconBell,
   IconCalendarCheck,
@@ -25,8 +27,22 @@ export const metadata: Metadata = {
   description: landingDentalContent.meta.description,
 };
 
-const { cta, hero, credibility, problem, solution, features, human, integrations, deliverables, process, faq, closing } =
-  landingDentalContent;
+const {
+  cta,
+  hero,
+  credibility,
+  problem,
+  solution,
+  features,
+  human,
+  integrations,
+  calculator,
+  heroDemo,
+  deliverables,
+  process,
+  faq,
+  closing,
+} = landingDentalContent;
 
 const solutionIcons = [IconCalendarCheck, IconMessageQuestion, IconHandoff];
 const featureIcons = [IconClock, IconMessageCircle, IconCalendarSync, IconHandoff, IconUserCheck, IconBell];
@@ -54,21 +70,23 @@ export default function HomePage() {
       <Header ctaLabel={cta.primaryLabel} ctaHref="/empezar" />
 
       <main>
-        {/* S1 — Hero. TODO (§8.1, fase 4): sustituir por la demo interactiva
-            guionizada; esta fase solo cubre copy y layout de texto. */}
+        {/* S1 — Hero, con demo interactiva guionizada (§8.1) */}
         <Section tone="light">
           <Container>
-            <div className="mx-auto max-w-2xl text-center">
-              <Eyebrow tone="light" className="justify-center">
-                {hero.eyebrow}
-              </Eyebrow>
-              <h1 className="mt-4 text-display-2xl text-ink">{hero.headline}</h1>
-              <p className="mx-auto mt-6 max-w-lg text-body-lg text-slate">{hero.subhead}</p>
-              <div className="mt-8 flex flex-col items-center gap-3">
-                <Button href="/empezar" variant="primary" tone="light">
-                  {cta.primaryLabel}
-                </Button>
-                <p className="max-w-sm text-body-sm text-slate">{cta.primaryMicrocopy}</p>
+            <div className="grid items-center gap-12 lg:grid-cols-[55fr_45fr] lg:gap-16">
+              <div>
+                <Eyebrow tone="light">{hero.eyebrow}</Eyebrow>
+                <h1 className="mt-4 text-display-2xl text-ink">{hero.headline}</h1>
+                <p className="mt-6 max-w-lg text-body-lg text-slate">{hero.subhead}</p>
+                <div className="mt-8 flex flex-col items-start gap-3">
+                  <Button href="/empezar" variant="primary" tone="light">
+                    {cta.primaryLabel}
+                  </Button>
+                  <p className="max-w-sm text-body-sm text-slate">{cta.primaryMicrocopy}</p>
+                </div>
+              </div>
+              <div className="flex justify-center lg:justify-end">
+                <HeroDemo content={heroDemo} ctaLabel={cta.primaryLabel} ctaHref="/empezar" />
               </div>
             </div>
           </Container>
@@ -189,7 +207,16 @@ export default function HomePage() {
           </Container>
         </Section>
 
-        {/* S8 — Calculadora: pendiente de fase 4 (componente interactivo, §8.2) */}
+        {/* S8 — Calculadora de mensajes sin contestar */}
+        <Section tone="sky">
+          <Container>
+            <Eyebrow tone="light">{calculator.eyebrow}</Eyebrow>
+            <h2 className="mt-4 max-w-2xl text-display-lg text-ink">{calculator.title}</h2>
+            <div className="mt-12">
+              <Calculator content={calculator} ctaLabel={cta.primaryLabel} ctaHref="/empezar" />
+            </div>
+          </Container>
+        </Section>
 
         {/* S9 — Qué recibes */}
         <Section tone="light">
