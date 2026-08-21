@@ -12,6 +12,8 @@ const config: Config = {
         jade: 'rgb(var(--jade) / <alpha-value>)',
         amber: 'rgb(var(--amber) / <alpha-value>)',
         slate: 'rgb(var(--slate) / <alpha-value>)',
+        clinical: 'rgb(var(--clinical) / <alpha-value>)',
+        sky: 'rgb(var(--sky) / <alpha-value>)',
       },
       fontFamily: {
         display: ['var(--font-bricolage)'],

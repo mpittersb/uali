@@ -13,6 +13,9 @@
   --jade: 20 128 106; /* #14806A */
   --amber: 245 183 47; /* #F5B72F */
   --slate: 92 107 102; /* #5C6B66 */
+  /* Tintas planas, solo fondo de sección: nunca en texto, bordes ni iconos. */
+  --clinical: 232 239 236; /* #E8EFEC */
+  --sky: 220 231 238; /* #DCE7EE */
 }
 
 html {
