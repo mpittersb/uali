@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Bricolage_Grotesque, Figtree, JetBrains_Mono } from 'next/font/google';
 import { brand } from '@/config/brand';
 import { landingDentalContent } from '@/content/landing-dental';
@@ -45,18 +46,28 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const requestHeaders = await headers();
+  // demo/admin son herramientas internas de venta, no la landing pública:
+  // sin banner de cookies ni captura de UTM (ver middleware.ts).
+  const isMarketingSite = requestHeaders.get('x-app-section') !== 'demo' && requestHeaders.get('x-app-section') !== 'admin';
+
   return (
     <html
       lang="es"
       className={`${bricolageGrotesque.variable} ${figtree.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
-      <body>
-        <UtmCapture />
-        {/* Antes que {children} en el DOM: así sus botones son de los primeros
-            focosables por teclado, coherente con que el banner ya es visible
-            en pantalla desde la primera carga. */}
-        <CookieConsent />
+      <body suppressHydrationWarning>
+        {isMarketingSite && (
+          <>
+            <UtmCapture />
+            {/* Antes que {children} en el DOM: así sus botones son de los primeros
+                focosables por teclado, coherente con que el banner ya es visible
+                en pantalla desde la primera carga. */}
+            <CookieConsent />
+          </>
+        )}
         {children}
       </body>
     </html>

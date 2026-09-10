@@ -1,0 +1,27 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+
+type PhoneFrameProps = {
+  children: ReactNode;
+  className?: string;
+};
+
+/**
+ * Por encima de 480px (ancho natural del hilo de conversación) envuelve el
+ * contenido en una carcasa de móvil. Por debajo no se renderiza: el
+ * contenido pasa a ocupar la pantalla entera, que es la experiencia real que
+ * se está simulando (§ver CLAUDE.md, un solo canal: WhatsApp).
+ */
+export function PhoneFrame({ children, className }: PhoneFrameProps) {
+  return (
+    <div
+      className={cn(
+        'relative flex h-dvh w-full flex-col overflow-hidden bg-paper',
+        'min-[480px]:h-auto min-[480px]:min-h-[600px] min-[480px]:w-[390px] min-[480px]:flex-1 min-[480px]:rounded-[2.75rem] min-[480px]:border-[10px] min-[480px]:border-ink min-[480px]:shadow-2xl',
+        className,
+      )}
+    >
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+    </div>
+  );
+}

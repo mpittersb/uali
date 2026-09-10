@@ -48,6 +48,7 @@ const config: Config = {
         // Utilidad/mono (JetBrains Mono): horas, etiquetas de dato.
         'mono-md': ['0.8125rem', { lineHeight: '1.4', letterSpacing: '0em', fontWeight: '500' }],
         'mono-sm': ['0.6875rem', { lineHeight: '1.4', letterSpacing: '0.02em', fontWeight: '500' }],
+        'mono-xs': ['0.625rem', { lineHeight: '1.4', letterSpacing: '0.02em', fontWeight: '500' }],
       },
     },
   },

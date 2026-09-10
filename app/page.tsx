@@ -7,7 +7,6 @@ import { Eyebrow } from '@/components/ui/Eyebrow';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Accordion, type AccordionItemData } from '@/components/ui/Accordion';
-import { ChatThread } from '@/components/ChatThread';
 import { Calculator } from '@/components/Calculator';
 import { HeroDemo } from '@/components/HeroDemo';
 import {
@@ -30,15 +29,12 @@ export const metadata: Metadata = {
 const {
   cta,
   hero,
-  credibility,
   problem,
   solution,
   features,
-  human,
   integrations,
   calculator,
   heroDemo,
-  deliverables,
   process,
   faq,
   closing,
@@ -59,11 +55,6 @@ const faqItems: AccordionItemData[] = faq.items.map((item) => ({
   ),
 }));
 
-const deliverablesColumns: [string[], string[]] = [
-  deliverables.items.slice(0, Math.ceil(deliverables.items.length / 2)),
-  deliverables.items.slice(Math.ceil(deliverables.items.length / 2)),
-];
-
 export default function HomePage() {
   return (
     <>
@@ -71,7 +62,7 @@ export default function HomePage() {
 
       <main>
         {/* S1 — Hero, con demo interactiva guionizada (§8.1) */}
-        <Section tone="light">
+        <Section tone="light" className="!pt-[40px] sm:!pt-[72px]">
           <Container>
             <div className="grid items-center gap-12 lg:grid-cols-[55fr_45fr] lg:gap-16">
               <div>
@@ -82,7 +73,6 @@ export default function HomePage() {
                   <Button href="/empezar" variant="primary" tone="light">
                     {cta.primaryLabel}
                   </Button>
-                  <p className="max-w-sm text-body-sm text-slate">{cta.primaryMicrocopy}</p>
                 </div>
               </div>
               <div className="flex justify-center lg:justify-end">
@@ -92,32 +82,30 @@ export default function HomePage() {
           </Container>
         </Section>
 
-        {/* S2 — Barra de credibilidad */}
-        <Section tone="light" className="border-t border-ink/10 py-8 sm:py-10">
-          <Container>
-            <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-center">
-              {credibility.items.map((item) => (
-                <li key={item} className="flex items-center gap-2 text-body-sm text-ink">
-                  <span className="h-1.5 w-1.5 rounded-full bg-jade" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </Container>
-        </Section>
-
         {/* S3 — El problema */}
         <Section tone="dark">
           <Container>
             <Eyebrow tone="dark">{problem.eyebrow}</Eyebrow>
             <h2 className="mt-4 max-w-2xl text-display-lg text-paper">{problem.title}</h2>
-            <div className="mt-12 grid gap-6 sm:grid-cols-2">
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {problem.scenarios.map((scenario) => (
                 <Card key={scenario.title} tone="dark">
                   <p className="text-display-xs text-paper">{scenario.title}</p>
                   <p className="mt-3 text-body-sm text-paper/70">{scenario.description}</p>
                 </Card>
               ))}
+            </div>
+          </Container>
+        </Section>
+
+        {/* S8 — Calculadora de mensajes sin contestar */}
+        <Section tone="sky">
+          <Container>
+            <Eyebrow tone="light">{calculator.eyebrow}</Eyebrow>
+            <h2 className="mt-4 max-w-2xl text-display-lg text-ink">{calculator.title}</h2>
+            <p className="mt-4 max-w-xl text-body-md text-slate">{calculator.paragraph}</p>
+            <div className="mt-12">
+              <Calculator content={calculator} />
             </div>
           </Container>
         </Section>
@@ -143,7 +131,7 @@ export default function HomePage() {
         </Section>
 
         {/* S5 — Qué hace */}
-        <Section tone="light">
+        <Section tone="clinical">
           <Container>
             <Eyebrow tone="light">{features.eyebrow}</Eyebrow>
             <h2 className="mt-4 max-w-2xl text-display-lg text-ink">{features.title}</h2>
@@ -162,81 +150,6 @@ export default function HomePage() {
           </Container>
         </Section>
 
-        {/* S6 — Lo humano */}
-        <Section tone="clinical">
-          <Container size="narrow">
-            <div className="text-center">
-              <Eyebrow tone="light" className="justify-center">
-                {human.eyebrow}
-              </Eyebrow>
-              <h2 className="mt-4 text-display-lg text-ink">{human.title}</h2>
-            </div>
-            <div className="mx-auto mt-8 flex max-w-xl flex-col gap-4">
-              {human.paragraphs.map((paragraph) => (
-                <p key={paragraph} className="text-body-md text-slate">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-            <div className="mt-12 flex justify-center">
-              <ChatThread messages={human.derivationExample} tone="light" escribiendo={false} />
-            </div>
-          </Container>
-        </Section>
-
-        {/* S7 — Encaja con lo que ya usas */}
-        <Section tone="dark">
-          <Container>
-            <Eyebrow tone="dark">{integrations.eyebrow}</Eyebrow>
-            <h2 className="mt-4 max-w-2xl text-display-lg text-paper">{integrations.title}</h2>
-            <p className="mt-4 max-w-xl text-body-md text-paper/70">{integrations.subhead}</p>
-            {/* TODO (§6 S7, importante): no poner nombres de software de
-                gestión dental hasta que Matt confirme con cuál hay
-                integración real. Ver landing-dental.ts para el detalle. */}
-            <ul className="mt-8 flex flex-wrap gap-3">
-              {integrations.chips.map((chip) => (
-                <li
-                  key={chip}
-                  className="rounded-full border border-paper/25 px-4 py-2 text-body-sm text-paper"
-                >
-                  {chip}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-body-sm text-paper/70">{integrations.note}</p>
-          </Container>
-        </Section>
-
-        {/* S8 — Calculadora de mensajes sin contestar */}
-        <Section tone="sky">
-          <Container>
-            <Eyebrow tone="light">{calculator.eyebrow}</Eyebrow>
-            <h2 className="mt-4 max-w-2xl text-display-lg text-ink">{calculator.title}</h2>
-            <div className="mt-12">
-              <Calculator content={calculator} ctaLabel={cta.primaryLabel} ctaHref="/empezar" />
-            </div>
-          </Container>
-        </Section>
-
-        {/* S9 — Qué recibes */}
-        <Section tone="light">
-          <Container>
-            <Eyebrow tone="light">{deliverables.eyebrow}</Eyebrow>
-            <h2 className="mt-4 max-w-2xl text-display-lg text-ink">{deliverables.title}</h2>
-            <div className="mt-12 grid gap-x-12 sm:grid-cols-2">
-              {deliverablesColumns.map((column, columnIndex) => (
-                <ul key={columnIndex} className="divide-y divide-ink/10">
-                  {column.map((item) => (
-                    <li key={item} className="py-4 text-body-md text-ink">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
-          </Container>
-        </Section>
-
         {/* S10 — Cómo empezamos */}
         <Section tone="dark">
           <Container>
@@ -251,6 +164,28 @@ export default function HomePage() {
                 </Card>
               ))}
             </div>
+          </Container>
+        </Section>
+
+        {/* S7 — Encaja con lo que ya usas */}
+        <Section tone="clinical">
+          <Container>
+            <Eyebrow tone="light">{integrations.eyebrow}</Eyebrow>
+            <h2 className="mt-4 max-w-2xl text-display-lg text-ink">{integrations.title}</h2>
+            <p className="mt-4 max-w-xl text-body-md text-slate">{integrations.subhead}</p>
+            {/* TODO (§6 S7, importante): no poner nombres de software de
+                gestión dental hasta que Matt confirme con cuál hay
+                integración real. Ver landing-dental.ts para el detalle. */}
+            <ul className="mt-8 flex flex-wrap gap-3">
+              {integrations.chips.map((chip) => (
+                <li
+                  key={chip}
+                  className="rounded-full border border-ink/15 px-4 py-2 text-body-sm text-ink"
+                >
+                  {chip}
+                </li>
+              ))}
+            </ul>
           </Container>
         </Section>
 

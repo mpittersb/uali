@@ -8,3 +8,7 @@ npm-debug.log*
 coverage
 .DS_Store
 *.tsbuildinfo
+
+# Demos generadas en local (ver lib/demos/store.json.ts): en producción
+# se comitean vía API de GitHub, no deben mezclarse con las de desarrollo.
+data/demos/

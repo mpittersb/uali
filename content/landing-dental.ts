@@ -17,15 +17,12 @@
 export type CtaContent = {
   /** Texto único del CTA primario en toda la página: hero, tras calculadora, tras entregable y cierre. */
   primaryLabel: string;
-  primaryMicrocopy: string;
   /** Solo aparece en el footer. Abre Calendly (brand.calendlyUrl) en pestaña nueva. */
   secondaryLabel: string;
 };
 
 export const cta: CtaContent = {
-  primaryLabel: 'Prueba cómo sería tu agente',
-  primaryMicrocopy:
-    'Nos das la web de tu clínica. En un minuto tienes un agente con tus tratamientos, tu horario y tu tono para hablar con él.',
+  primaryLabel: 'Prueba tu agente',
   secondaryLabel: 'Hablar con nosotros',
 };
 
@@ -64,10 +61,10 @@ export type HeroContent = {
 };
 
 export const hero: HeroContent = {
-  eyebrow: 'Agente de WhatsApp para clínicas dentales',
-  headline: 'Un paciente que escribe y no recibe respuesta, escribe a la clínica siguiente.',
+  eyebrow: 'Tu WhatsApp, atendido a cualquier hora',
+  headline: 'Más pacientes, solo por contestar a tiempo.',
   subhead:
-    'Un agente que contesta el WhatsApp de tu clínica, da hora y avisa a tu equipo cuando hace falta una persona. Sin cambiar tu agenda ni tu programa.',
+    'Un agente que contesta el WhatsApp de tu clínica con tu tono, resuelve dudas y agenda la cita. De día, de noche y en fin de semana.',
 };
 
 // --- S1 / §8.1 — Demo guionizada del hero, sin backend ---------------------
@@ -204,27 +201,27 @@ export type ProblemContent = {
 
 export const problem: ProblemContent = {
   eyebrow: 'El problema',
-  title: 'No es que falten pacientes. Es que no llegas a tiempo.',
+  title: 'Cuando contestas, el paciente ya tiene cita en otra clínica',
   scenarios: [
     {
-      title: 'Las 13:40, hora de comer',
+      title: 'Respuesta tarde',
       description:
-        'Entra un mensaje mientras recepción cierra una caja y hay dos pacientes esperando. Se lee a las cinco. Para entonces ese paciente ya tiene hora en otro sitio.',
+        'El paciente escribe a las dos. Recepción lo lee a las cinco. Ya tiene cita en otra clínica.',
     },
     {
-      title: 'El domingo con un provisional caído',
+      title: 'Urgencias en fin de semana',
       description:
-        'Una urgencia escribe fuera de horario. El lunes por la mañana ya la ha resuelto otra clínica.',
+        'Te escriben el domingo. El lunes ya no te necesitan.',
     },
     {
-      title: 'La quinta vez esta mañana',
+      title: 'Preguntas en bucle',
       description:
-        'Precio de la primera visita, seguros, aparcamiento, financiación. Las mismas preguntas, todo el día, robando tiempo al paciente que está delante.',
+        'Precio, seguros, parking. Demasiado tiempo invertido en responder las mismas preguntas.',
     },
     {
-      title: 'El sillón que se queda vacío',
+      title: 'Horas muertas',
       description:
-        'Una ausencia sin avisar deja una hora muerta que ya no se recupera y que nadie ha tenido tiempo de rellenar.',
+        'Una ausencia sin avisar y una hora que nadie llega a rellenar',
     },
   ],
 };
@@ -246,7 +243,7 @@ export type SolutionContent = {
 
 export const solution: SolutionContent = {
   eyebrow: 'La solución',
-  title: 'Un agente que conoce tu clínica y contesta lo que tu equipo no llega a contestar.',
+  title: 'Un agente que atiende tu WhatsApp como lo haría tu equipo.',
   cards: [
     {
       title: 'Contesta y agenda',
@@ -256,12 +253,12 @@ export const solution: SolutionContent = {
     {
       title: 'Responde lo de siempre',
       description:
-        'Precio de la primera visita, seguros con los que trabajas, dirección, aparcamiento y financiación, con tus condiciones.',
+        'Precio de la primera visita, seguros con los que trabajas, dirección, parking y financiación. Con tus condiciones, no con las de un chatbot genérico.',
     },
     {
-      title: 'Te pasa lo importante',
+      title: 'Una persona cuando hace falta',
       description:
-        'Cuando la conversación necesita a una persona, la deriva a recepción con todo el contexto ya recogido.',
+        'Cuando la conversación necesita a una persona, el agente avisa a tu equipo con toda la información necesaria.',
     },
   ],
 };
@@ -286,8 +283,8 @@ export type FeaturesContent = {
 };
 
 export const features: FeaturesContent = {
-  eyebrow: 'Qué hace',
-  title: 'Lo que hace tu recepción cuando puede. Aquí, siempre.',
+  eyebrow: 'En la práctica',
+  title: 'Más pacientes. Menos trabajo.',
   items: [
     { title: 'Contesta 24/7', description: 'Noches, fines de semana, festivos y agosto incluidos.' },
     {
@@ -305,40 +302,6 @@ export const features: FeaturesContent = {
 };
 
 // ---------------------------------------------------------------------------
-// S6 — Lo humano (§6 S6)
-// ---------------------------------------------------------------------------
-
-export type HumanContent = {
-  eyebrow: string;
-  title: string;
-  /** Dos o tres párrafos cortos, sin tarjetas. Responde a la objeción nº1 de §2. */
-  paragraphs: string[];
-  /** Fragmento real de conversación (4 mensajes) donde el agente deriva a una persona. */
-  derivationExample: DemoMessage[];
-};
-
-export const human: HumanContent = {
-  eyebrow: 'Hablar con él',
-  title: 'Escribe como tu clínica, no como un formulario automático.',
-  paragraphs: [
-    'Antes de ponerlo en marcha, le enseñamos tu tono y la forma en que tu clínica nombra cada tratamiento.',
-    'Sabe también qué no debe decir: ante una duda clínica o un asunto delicado, no improvisa una respuesta. Deriva a tu equipo.',
-    'Un paciente con dolor un domingo prefiere una respuesta clara en treinta segundos a un mensaje que se queda en visto hasta el lunes. Eso es lo que recibe.',
-  ],
-  derivationExample: [
-    { autor: 'paciente', texto: 'Se me ha caído un empaste y me duele bastante, es domingo', hora: '20:47' },
-    {
-      autor: 'clinica',
-      texto:
-        'Entiendo, una urgencia así es mejor que la vea el equipo directamente. Les aviso ahora y te escriben para darte hora.',
-      hora: '20:47',
-    },
-    { autor: 'paciente', texto: 'Vale, gracias', hora: '20:48' },
-    { autor: 'clinica', texto: 'Ya está avisado el equipo de guardia. Te escriben en breve por aquí.', hora: '20:48' },
-  ],
-};
-
-// ---------------------------------------------------------------------------
 // S7 — Encaja con lo que ya usas (§6 S7)
 // ---------------------------------------------------------------------------
 
@@ -348,15 +311,14 @@ export type IntegrationsContent = {
   subhead: string;
   /** Formulación honesta sin marcas, ver TODO. */
   chips: string[];
-  note: string;
 };
 
 export const integrations: IntegrationsContent = {
   eyebrow: 'Tu sistema actual',
-  title: 'No cambias de programa. Se conecta al que ya tienes.',
-  subhead: 'La cita entra en tu agenda de siempre y el paciente queda registrado donde ya lo buscas.',
+  title: 'No cambiamos tu sistema, construimos sobre lo que ya existe.',
+  subhead:
+    'Nos adaptamos a tu programa de gestión, tu agenda y cómo ya trabaja tu equipo.',
   chips: ['Tu programa de gestión', 'Tu agenda', 'Tu hoja de pacientes'],
-  note: '¿Usas otro? Lo miramos en la llamada.',
 };
 
 // TODO (§6 S7, importante): no poner ningún nombre concreto de software de
@@ -368,100 +330,46 @@ export const integrations: IntegrationsContent = {
 // S8 — Calculadora de mensajes sin contestar (§6 S8, §8.2)
 // ---------------------------------------------------------------------------
 
-export type CalculatorSliderControl = {
+export type CalculatorStepperControl = {
   id: string;
   label: string;
   min: number;
   max: number;
+  step: number;
   /** Valor por defecto, editable por el usuario. */
   default: number;
-};
-
-export type CalculatorEuroControl = {
-  id: string;
-  label: string;
-  unit: '€';
-  min: number;
-  /** 0 por diseño: obliga al usuario a poner su propio número. */
-  default: 0;
 };
 
 export type CalculatorContent = {
   eyebrow: string;
   title: string;
-  weeklyMissedMessages: CalculatorSliderControl;
-  lostOutOfTen: CalculatorSliderControl;
-  avgPatientValue: CalculatorEuroControl;
-  /** Tasa de conversión de conversación a primera visita agendada, también editable. */
-  chatToVisitConversionRate: CalculatorSliderControl;
-  disclaimer: string;
-  /** CTA justo debajo del resultado, con puente hacia la demo. */
-  bridgeCopy: string;
+  paragraph: string;
+  weeklyMissedMessages: CalculatorStepperControl;
+  avgPatientValue: CalculatorStepperControl;
 };
 
 export const calculator: CalculatorContent = {
   eyebrow: 'Haz el cálculo',
-  title: '¿Cuánto te cuesta al mes lo que no llegas a contestar?',
+  title: 'Estás perdiendo dinero',
+  paragraph:
+    'Pon tus números y calcula cuánto te cuesta al mes no contestar a tiempo.',
   weeklyMissedMessages: {
     id: 'weekly-missed-messages',
-    label: 'Mensajes que no llegáis a contestar a tiempo cada semana',
+    label: 'Mensajes no contestados a tiempo en una semana',
     min: 5,
     max: 60,
+    step: 1,
     default: 15,
-  },
-  lostOutOfTen: {
-    id: 'lost-out-of-ten',
-    label: 'De cada 10 que no contestas a tiempo, cuántos no vuelven a escribir',
-    min: 1,
-    max: 10,
-    default: 6,
   },
   avgPatientValue: {
     id: 'avg-patient-value',
-    label: 'Valor medio de un paciente nuevo en tu clínica',
-    unit: '€',
+    label: 'Ticket medio de cada paciente (€)',
     min: 0,
-    default: 0,
+    max: 500,
+    step: 5,
+    default: 120,
   },
-  // Valor por defecto no especificado en LANDING-DENTAL.md; asunción
-  // razonable y editable, a validar si hace falta más precisión.
-  chatToVisitConversionRate: {
-    id: 'chat-to-visit-conversion-rate',
-    label: 'De cada 10 que sí contestas, cuántos acaban agendando primera visita',
-    min: 1,
-    max: 10,
-    default: 4,
-  },
-  disclaimer: 'Es una estimación con los datos que has puesto, no una promesa de resultados.',
-  bridgeCopy: 'Ese cálculo es una estimación. El agente sí puedes probarlo.',
 };
-
-// ---------------------------------------------------------------------------
-// S9 — Qué te entregamos (§6 S9)
-// ---------------------------------------------------------------------------
-
-export type DeliverablesContent = {
-  eyebrow: string;
-  title: string;
-  items: string[];
-};
-
-export const deliverables: DeliverablesContent = {
-  eyebrow: 'Qué recibes',
-  title: 'Qué hay exactamente cuando esto está en marcha.',
-  items: [
-    'El agente configurado con los tratamientos, precios y horarios de tu clínica',
-    'Conexión con tu agenda',
-    'El WhatsApp de tu clínica funcionando con el agente',
-    'Guion de derivación a recepción acordado contigo',
-    'Pruebas con tu equipo antes de que lo vea un paciente',
-    'Revisión de conversaciones y ajustes las primeras semanas',
-    'Un contacto directo, no un ticket',
-  ],
-};
-
-// TODO (§6 S9): plazos y alcance exacto los confirma Matt. No inventar
-// "en 7 días" ni ningún otro compromiso de tiempo.
 
 // ---------------------------------------------------------------------------
 // S10 — Cómo funciona / proceso (§6 S10)
@@ -565,10 +473,8 @@ export type LandingDentalContent = {
   problem: ProblemContent;
   solution: SolutionContent;
   features: FeaturesContent;
-  human: HumanContent;
   integrations: IntegrationsContent;
   calculator: CalculatorContent;
-  deliverables: DeliverablesContent;
   process: ProcessContent;
   faq: FaqContent;
   closing: ClosingContent;
@@ -583,10 +489,8 @@ export const landingDentalContent: LandingDentalContent = {
   problem,
   solution,
   features,
-  human,
   integrations,
   calculator,
-  deliverables,
   process,
   faq,
   closing,

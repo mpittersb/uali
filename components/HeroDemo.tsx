@@ -92,21 +92,32 @@ export function HeroDemo({ content, ctaLabel, ctaHref, className }: HeroDemoProp
         Ejemplo · {content.clinicaFicticia}
       </p>
 
-      <div ref={scrollRef} className="mt-4 flex flex-1 flex-col gap-4 overflow-y-auto">
+      <div ref={scrollRef} className="mt-4 flex flex-1 flex-col overflow-y-auto">
         {messages.length === 0 && (
           <p className="my-auto text-center text-body-sm text-slate">
             Elige una pregunta para ver cómo responde.
           </p>
         )}
-        {messages.map((message, index) => (
-          <ChatBubble
-            key={`${activeChipId}-${index}`}
-            message={message}
-            tone="light"
-            className="animate-[message-in_400ms_ease-out_both]"
-          />
-        ))}
-        {isTyping && <TypingIndicator visible tone="light" />}
+        {messages.map((message, index) => {
+          const previous = messages[index - 1];
+          const next = messages[index + 1];
+          const showMeta = !next || next.autor !== message.autor || next.hora !== message.hora;
+          const grouped = previous && previous.autor === message.autor && previous.hora === message.hora;
+
+          return (
+            <ChatBubble
+              key={`${activeChipId}-${index}`}
+              message={message}
+              tone="light"
+              showMeta={showMeta}
+              className="animate-[message-in_400ms_ease-out_both]"
+              style={index === 0 ? undefined : { marginTop: grouped ? '0.5rem' : '1rem' }}
+            />
+          );
+        })}
+        {isTyping && (
+          <TypingIndicator visible tone="light" style={messages.length > 0 ? { marginTop: '1rem' } : undefined} />
+        )}
       </div>
 
       <div className="mt-4 flex shrink-0 flex-wrap gap-2">

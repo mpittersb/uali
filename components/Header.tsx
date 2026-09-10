@@ -13,7 +13,7 @@ export function Header({ ctaLabel, ctaHref }: HeaderProps) {
     <header className="border-b border-ink/10 bg-paper">
       <Container>
         <div className="flex h-20 items-center justify-between">
-          <Link href="/" className="text-display-xs text-ink">
+          <Link href="/" className="text-display-md text-ink">
             {brand.name}
           </Link>
           <Button href={ctaHref} variant="primary" tone="light">

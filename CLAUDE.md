@@ -79,8 +79,7 @@ El verde es un guiño a WhatsApp, no una copia. **Nunca uses el verde de WhatsAp
 
 ### Tipografía
 
-- Display: **Bricolage Grotesque** (variable, vía `next/font/google`) — titulares, con restricción
-- Cuerpo: **Figtree**
+- Display y cuerpo: **Figtree** (variable, vía `next/font/google`) — titulares y texto
 - Utilidad/mono: **JetBrains Mono** — solo para horas, etiquetas de datos, eyebrows de sección y los sellos de tiempo de las conversaciones
 
 Escala tipográfica definida en el config de Tailwind. Titulares en peso alto y `tracking` ajustado; nada de titulares de 300.
