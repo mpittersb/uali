@@ -16,6 +16,9 @@
   /* Tintas planas, solo fondo de sección: nunca en texto, bordes ni iconos. */
   --clinical: 232 239 236; /* #E8EFEC */
   --sky: 220 231 238; /* #DCE7EE */
+  /* Punto de estado "en línea" del logo/favicon. Deliberadamente distinto del
+     verde de WhatsApp (#25D366): no es una referencia a su marca. */
+  --online: 74 222 128; /* #4ADE80 */
 }
 
 html {
@@ -43,20 +46,6 @@ select {
 :focus-visible {
   outline: 2px solid rgb(var(--jade));
   outline-offset: 2px;
-}
-
-/* Entrada de cada mensaje nuevo en la demo guionizada del hero (§8.1). Usa
-   animation (no transition) para que la regla de prefers-reduced-motion de
-   abajo la neutralice sin lógica JS aparte. */
-@keyframes message-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,7 +8,7 @@ import { Accordion, type AccordionItemData } from '@/components/ui/Accordion';
 import { ChatThread, type ChatMessage } from '@/components/ChatThread';
 
 export const metadata: Metadata = {
-  title: 'Styleguide — WAAI',
+  title: 'Styleguide — UALI',
   robots: { index: false, follow: false },
 };
 

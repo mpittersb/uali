@@ -11,23 +11,32 @@ import { generateUniqueSlug } from '@/lib/demos/slug';
 import { getDemoStore } from '@/lib/demos/store';
 import type { ClinicDemo } from '@/lib/demos/types';
 
-const createDemoSchema = z.object({ url: z.string().trim().url() });
+const createDemoSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        url: z.string().trim().url(),
+        telefono: z.string().trim().min(1).optional(),
+        municipio: z.string().trim().min(1).optional(),
+      }),
+    )
+    .min(1),
+});
 
-export async function POST(request: Request) {
-  const body = await request.json();
-  const parsed = createDemoSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'URL inválida' }, { status: 400 });
-  }
+type DemoResult = { url: string; demo: ClinicDemo; demoUrl: string } | { url: string; error: string };
 
-  const { url } = parsed.data;
-
-  let scraped: { nombre: string; avatarUrl?: string; logoUrl?: string };
+async function createDemoForUrl(
+  url: string,
+  telefono: string | undefined,
+  municipio: string | undefined,
+  origin: string,
+): Promise<DemoResult> {
+  let scraped: { nombre: string; avatarUrl?: string; logoUrl?: string; whatsapp?: string; email?: string };
   try {
     scraped = await fetchClinicInfo(url);
   } catch (error) {
     const message = error instanceof ScrapeError ? error.message : 'Fallo al descargar la web';
-    return NextResponse.json({ error: message }, { status: 422 });
+    return { url, error: message };
   }
 
   const existing = (await getDemoStore().list()).find((item) => item.sourceUrl === url);
@@ -63,22 +72,86 @@ export async function POST(request: Request) {
     slug,
     sourceUrl: url,
     nombre: scraped.nombre,
+    municipio: municipio ?? existing?.municipio,
     avatarUrl: localAvatarUrl,
     logoUrl: localLogoUrl,
+    telefono: telefono ?? existing?.telefono,
+    whatsapp: scraped.whatsapp ?? existing?.whatsapp,
+    email: scraped.email ?? existing?.email,
     createdAt: existing ? existing.createdAt : new Date().toISOString(),
   };
 
   await getDemoStore().save(demo);
 
-  const origin = new URL(request.url).origin;
+  return { url, demo, demoUrl: `${origin}/demo/${demo.slug}` };
+}
 
-  return NextResponse.json({
-    demo,
-    demoUrl: `${origin}/demo/${demo.slug}`,
-  });
+export async function POST(request: Request) {
+  const body = await request.json();
+  const parsed = createDemoSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'URL inválida' }, { status: 400 });
+  }
+
+  const origin = new URL(request.url).origin;
+  const uniqueItems = new Map<string, { telefono?: string; municipio?: string }>();
+  for (const item of parsed.data.items) {
+    if (!uniqueItems.has(item.url)) {
+      uniqueItems.set(item.url, { telefono: item.telefono, municipio: item.municipio });
+    }
+  }
+
+  const results: DemoResult[] = [];
+  for (const [url, { telefono, municipio }] of Array.from(uniqueItems)) {
+    results.push(await createDemoForUrl(url, telefono, municipio, origin));
+  }
+
+  return NextResponse.json({ results });
 }
 
 export async function GET() {
   const demos = await getDemoStore().list();
   return NextResponse.json({ demos });
+}
+
+const patchDemoSchema = z.object({
+  slug: z.string().trim().min(1),
+  action: z.enum(['delete-avatar', 'delete-logo', 'copy-logo-to-avatar', 'copy-avatar-to-logo']),
+});
+
+export async function PATCH(request: Request) {
+  const body = await request.json();
+  const parsed = patchDemoSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Petición inválida' }, { status: 400 });
+  }
+
+  const { slug, action } = parsed.data;
+  const demo = await getDemoStore().get(slug);
+  if (!demo) {
+    return NextResponse.json({ error: 'Demo no encontrada' }, { status: 404 });
+  }
+
+  const origin = new URL(request.url).origin;
+
+  if (action === 'delete-avatar') {
+    demo.avatarUrl = undefined;
+  } else if (action === 'delete-logo') {
+    demo.logoUrl = undefined;
+  } else if (action === 'copy-logo-to-avatar') {
+    if (!demo.logoUrl) return NextResponse.json({ error: 'No hay logo que copiar' }, { status: 400 });
+    const png = await downloadAndNormalizeAvatar(`${origin}${demo.logoUrl}`);
+    if (!png) return NextResponse.json({ error: 'No se pudo procesar el logo' }, { status: 500 });
+    await saveClinicAvatar(slug, png);
+    demo.avatarUrl = `/logos/${slug}.png`;
+  } else if (action === 'copy-avatar-to-logo') {
+    if (!demo.avatarUrl) return NextResponse.json({ error: 'No hay avatar que copiar' }, { status: 400 });
+    const png = await downloadAndNormalizeLogo(`${origin}${demo.avatarUrl}`);
+    if (!png) return NextResponse.json({ error: 'No se pudo procesar el avatar' }, { status: 500 });
+    await saveClinicLogo(slug, png);
+    demo.logoUrl = `/logos/${slug}-logo.png`;
+  }
+
+  await getDemoStore().save(demo);
+  return NextResponse.json({ demo });
 }

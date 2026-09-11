@@ -61,7 +61,7 @@ export default function HomePage() {
       <Header ctaLabel={cta.primaryLabel} ctaHref="/empezar" />
 
       <main>
-        {/* S1 — Hero, con demo interactiva guionizada (§8.1) */}
+        {/* S1 — Hero, con demo interactiva en vivo sobre clínica ficticia (§8.1) */}
         <Section tone="light" className="!pt-[40px] sm:!pt-[72px]">
           <Container>
             <div className="grid items-center gap-12 lg:grid-cols-[55fr_45fr] lg:gap-16">
@@ -75,8 +75,8 @@ export default function HomePage() {
                   </Button>
                 </div>
               </div>
-              <div className="flex justify-center lg:justify-end">
-                <HeroDemo content={heroDemo} ctaLabel={cta.primaryLabel} ctaHref="/empezar" />
+              <div className="flex justify-center">
+                <HeroDemo content={heroDemo} />
               </div>
             </div>
           </Container>

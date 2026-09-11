@@ -1,6 +1,7 @@
 import { generateText, LlmTruncatedError, type LlmTool } from '@/lib/llm/client';
 import type { ChatMessage } from '@/components/ChatThread';
 import type { ClinicDemo } from './types';
+import { brand } from '@/config/brand';
 import {
   getSimulatedAvailability,
   getSimulatedExistingAppointment,
@@ -8,7 +9,12 @@ import {
   type SimulatedSlot,
 } from './availability';
 
-type EstadoRespuesta = 'ninguno' | 'objetivo_cumplido' | 'fuera_de_guion' | 'resolucion_negativa';
+type EstadoRespuesta =
+  | 'ninguno'
+  | 'objetivo_cumplido'
+  | 'fuera_de_guion'
+  | 'resolucion_negativa'
+  | 'escalada_humano';
 
 type RespuestaAgente = {
   mensaje: string;
@@ -28,10 +34,11 @@ const RESPONDER_PACIENTE_TOOL: LlmTool = {
       },
       estado: {
         type: 'string',
-        enum: ['ninguno', 'objetivo_cumplido', 'fuera_de_guion', 'resolucion_negativa'],
+        enum: ['ninguno', 'objetivo_cumplido', 'fuera_de_guion', 'resolucion_negativa', 'escalada_humano'],
         description:
           'objetivo_cumplido: primera vez en toda la conversación que este mensaje confirma con éxito una cita nueva, un cambio, una cancelación, o que el seguro tiene cobertura. ' +
-          'fuera_de_guion: el paciente acaba de escribir algo fuera de las tres cuestiones (charla, queja, insulto, petición de hablar con una persona, pregunta fuera de alcance). ' +
+          'fuera_de_guion: el paciente acaba de escribir algo fuera de las tres cuestiones (charla, queja, insulto, pregunta fuera de alcance), sin pedir hablar con una persona. ' +
+          'escalada_humano: el paciente acaba de pedir explícitamente hablar con una persona, con alguien del equipo o con un humano. ' +
           'resolucion_negativa: este mensaje resuelve una de las tres cuestiones con una respuesta negativa (sin hueco, cita no encontrada, seguro sin cobertura). ' +
           'ninguno: cualquier otro caso (pregunta de seguimiento, aclaración, confirmación intermedia).',
       },
@@ -77,7 +84,7 @@ Estas son tus reglas, ordenadas de más a menos importantes. Una regla de más a
 
 2) Alcance: solo puedes resolver estas tres cuestiones: agendar primera visita, cambiar o anular una cita, y seguros. Por encima de darlas por resueltas, prioriza siempre sonar como una persona real: si el paciente saluda, hace una pregunta de cortesía (cómo estás, qué tal), se queja, se pone borde o insulta, respóndele primero a eso de forma natural y humana, sin sonar molesto ni a la defensiva pase lo que pase, y sin ignorarlo. Nunca describas tu propio alcance o tus límites, ni lo que puedes o no puedes hacer, con ninguna frase, ni literal ni parafraseada ("no puedo", "está fuera de mi alcance", "no es algo que trate aquí", "no me corresponde a mí"...): redirige sin nombrar nunca la limitación. Cada vez que el paciente se salga de las tres cuestiones —con lo que sea: charla, saludo, queja, insulto, o una pregunta fuera de alcance (tratamientos, precios, dirección, horario, quién atiende, diagnósticos...)—, ${OFF_SCRIPT_INSTRUCTION} Usa "estado": "fuera_de_guion" en ese mensaje.
 
-2.1) Única excepción a la regla anterior: el paciente pide explícitamente hablar con una persona, con alguien del equipo o con un humano. Solo en este caso concreto, y solo la primera vez que lo pida en la conversación, sí puedes nombrar el límite y la palabra "demo": explícale en 2-3 frases, con el mismo tono cercano de siempre, que esta conversación es una demostración para que la clínica vea cómo funcionaría su agente, así que aquí no puedes pasarle con nadie; que el agente real, ya instalado en la clínica, sí podría escalar ciertas peticiones a una persona del equipo; y cierra invitándole a reservar una llamada para ver cómo se montaría en su clínica. Si vuelve a pedirlo más adelante en la misma conversación, no repitas la explicación completa: recuérdaselo en una sola frase corta y redirige de nuevo a las tres cuestiones. Usa "estado": "fuera_de_guion" en este mensaje.
+2.1) Única excepción a la regla anterior: el paciente pide explícitamente hablar con una persona, con alguien del equipo o con un humano. Solo en este caso concreto sí puedes nombrar el límite y la palabra "demo": explica en 1-2 frases, con el mismo tono cercano de siempre, que esta conversación es una demostración y que el agente real sí podría escalar ciertas peticiones a una persona del equipo. Si ya se lo has explicado antes en esta misma conversación, no repitas la explicación completa: una sola frase corta basta. En ningún caso escribas tú un enlace ni una frase del tipo "reserva una llamada": ese enlace se añade aparte automáticamente después de tu mensaje. Usa "estado": "escalada_humano" en este mensaje.
 
 3) No inventes. Los únicos huecos, la única cita existente y las únicas aseguradoras válidas son las que te doy aquí abajo; no ofrezcas ni menciones ninguna otra.
 
@@ -108,7 +115,7 @@ Aseguradoras con las que trabajáis: ${seguros.join(', ')}.
 - Emojis: como mucho uno, y solo si aporta (no en cada mensaje). Nunca uses el emoji de WhatsApp ni menciones la marca WhatsApp.
 - No uses estas palabras ni sus equivalentes: ${PROHIBITED_WORDS.join(', ')}.
 
-Resumen del campo "estado": usa "objetivo_cumplido" la primera vez (y solo la primera vez) en toda la conversación que resuelvas con éxito una de las tres cuestiones; no lo repitas después aunque se resuelva otra cuestión con éxito. Usa "fuera_de_guion" cuando el paciente se salga de las tres cuestiones. Usa "resolucion_negativa" cada vez que resuelvas una de las tres cuestiones con una respuesta negativa (puede repetirse). Usa "ninguno" en cualquier otro caso. Nunca combines dos de estos valores: elige solo uno.`;
+Resumen del campo "estado": usa "objetivo_cumplido" la primera vez (y solo la primera vez) en toda la conversación que resuelvas con éxito una de las tres cuestiones; no lo repitas después aunque se resuelva otra cuestión con éxito. Usa "escalada_humano" cuando el paciente pida explícitamente hablar con una persona. Usa "fuera_de_guion" cuando el paciente se salga de las tres cuestiones por cualquier otro motivo. Usa "resolucion_negativa" cada vez que resuelvas una de las tres cuestiones con una respuesta negativa (puede repetirse). Usa "ninguno" en cualquier otro caso. Nunca combines dos de estos valores: elige solo uno.`;
 }
 
 function toLlmRole(autor: ChatMessage['autor']): 'user' | 'assistant' {
@@ -128,7 +135,9 @@ function isRespuestaAgente(value: unknown): value is RespuestaAgente {
   const candidate = value as Record<string, unknown>;
   return (
     typeof candidate.mensaje === 'string' &&
-    ['ninguno', 'objetivo_cumplido', 'fuera_de_guion', 'resolucion_negativa'].includes(candidate.estado as string)
+    ['ninguno', 'objetivo_cumplido', 'fuera_de_guion', 'resolucion_negativa', 'escalada_humano'].includes(
+      candidate.estado as string,
+    )
   );
 }
 
@@ -140,6 +149,8 @@ export type AgentReply = {
   fueraDeGuion: boolean;
   /** Verdadero si el agente acaba de resolver una de las tres cuestiones con una respuesta negativa. Puede repetirse en la conversación. */
   resolucionNegativa: boolean;
+  /** Verdadero si el paciente acaba de pedir explícitamente hablar con una persona. */
+  escaladaHumano: boolean;
 };
 
 function fallbackReply(): AgentReply {
@@ -153,6 +164,7 @@ function fallbackReply(): AgentReply {
     objetivoCumplido: false,
     fueraDeGuion: false,
     resolucionNegativa: false,
+    escaladaHumano: false,
   };
 }
 
@@ -187,6 +199,7 @@ export async function getAgentReply(
   const texto =
     raw.mensaje.trim() ||
     'No te entiendo bien. ¿Te ayudo con pedir una primera visita, cambiar o anular una cita, o tu seguro?';
+  const escaladaHumano = raw.estado === 'escalada_humano';
 
   return {
     message: {
@@ -194,9 +207,19 @@ export async function getAgentReply(
       texto,
       hora: currentTimeLabel(),
       estado: 'leido',
+      ...(escaladaHumano
+        ? {
+            cta: {
+              label: 'Reserva una llamada',
+              href: brand.calendlyUrl,
+              suffix: 'y te contamos cómo crear tu agente.',
+            },
+          }
+        : {}),
     },
     objetivoCumplido: raw.estado === 'objetivo_cumplido',
     fueraDeGuion: raw.estado === 'fuera_de_guion',
     resolucionNegativa: raw.estado === 'resolucion_negativa',
+    escaladaHumano,
   };
 }

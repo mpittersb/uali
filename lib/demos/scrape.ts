@@ -4,6 +4,10 @@ import type { CheerioAPI } from 'cheerio';
 const FETCH_TIMEOUT_MS = 10000;
 
 const LOGO_HINT_RE = /logo/i;
+const WHATSAPP_HREF_RE = /(?:wa\.me|api\.whatsapp\.com\/send|whatsapp\.com\/send)/i;
+const EMAIL_RE = /[a-z0-9][a-z0-9._%+-]*@[a-z0-9.-]+\.[a-z]{2,}/i;
+/** Candidato a móvil español: empieza por 6 o 7, 9 dígitos, con separadores y prefijo +34 opcionales. */
+const MOBILE_CANDIDATE_RE = /(?:\+?34[\s.-]?)?[67](?:[\s.-]?\d){8}/g;
 
 export class ScrapeError extends Error {}
 
@@ -14,7 +18,13 @@ async function fetchHtml(url: string): Promise<string> {
   try {
     const response = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DemoBot/1.0)' },
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'es-ES,es;q=0.9',
+      },
     });
 
     if (!response.ok) {
@@ -80,7 +90,10 @@ async function bestManifestIcon($: CheerioAPI, baseUrl: string): Promise<string 
   try {
     const response = await fetch(manifestUrl, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DemoBot/1.0)' },
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+      },
     });
     if (!response.ok) return undefined;
 
@@ -189,6 +202,79 @@ function findLogoUrl($: CheerioAPI, baseUrl: string): string | undefined {
   return resolveUrl(twitterImage, baseUrl);
 }
 
+/** Reduce un candidato a los 9 dígitos nacionales si es un móvil español (empieza por 6 o 7). */
+function normalizeSpanishMobile(raw: string): string | undefined {
+  let digits = raw.replace(/[^\d]/g, '');
+  if (digits.startsWith('0034')) digits = digits.slice(4);
+  else if (digits.startsWith('34') && digits.length > 9) digits = digits.slice(2);
+
+  if (digits.length !== 9 || !/^[67]/.test(digits)) return undefined;
+  return `+34${digits}`;
+}
+
+/** Recoge todo lo que pueda ser un número de teléfono: enlaces tel:, wa.me y texto visible. */
+function collectPhoneCandidates($: CheerioAPI): string[] {
+  const candidates: string[] = [];
+
+  $('a[href]').each((_, el) => {
+    const href = $(el).attr('href') ?? '';
+
+    if (href.toLowerCase().startsWith('tel:')) {
+      candidates.push(href.replace(/^tel:/i, ''));
+    }
+
+    if (WHATSAPP_HREF_RE.test(href)) {
+      try {
+        const url = new URL(href, 'https://wa.me');
+        const phoneParam = url.searchParams.get('phone');
+        if (phoneParam) candidates.push(phoneParam);
+        else {
+          const pathMatch = url.pathname.match(/(\d{6,15})/);
+          if (pathMatch) candidates.push(pathMatch[1]);
+        }
+      } catch {
+        const match = href.match(/(\d{6,15})/);
+        if (match) candidates.push(match[1]);
+      }
+    }
+  });
+
+  const bodyClone = $('body').clone();
+  bodyClone.find('script, style, noscript').remove();
+  const textMatches = bodyClone.text().match(MOBILE_CANDIDATE_RE) ?? [];
+  candidates.push(...textMatches);
+
+  return candidates;
+}
+
+/**
+ * WhatsApp: no requiere que la web lo señale como tal, se asume que cualquier
+ * número de móvil (prefijo 6 o 7) encontrado en la página es un WhatsApp.
+ * Si aparece más de uno, se devuelven todos separados por coma.
+ */
+function findWhatsapp($: CheerioAPI): string | undefined {
+  const numbers = new Set<string>();
+  for (const candidate of collectPhoneCandidates($)) {
+    const normalized = normalizeSpanishMobile(candidate);
+    if (normalized) numbers.add(normalized);
+  }
+  return numbers.size > 0 ? Array.from(numbers).join(', ') : undefined;
+}
+
+/** Email: prioriza un enlace mailto:, si no busca un email en el texto visible de la página. */
+function findEmail($: CheerioAPI): string | undefined {
+  const mailto = $('a[href^="mailto:" i]').first().attr('href');
+  if (mailto) {
+    const email = mailto.replace(/^mailto:/i, '').split('?')[0].trim();
+    if (email && EMAIL_RE.test(email)) return email;
+  }
+
+  const bodyClone = $('body').clone();
+  bodyClone.find('script, style, noscript').remove();
+  const match = bodyClone.text().match(EMAIL_RE);
+  return match ? match[0] : undefined;
+}
+
 /** Nombre de la clínica: og:site_name, si no el <title> limpiado, si no el primer <h1>. */
 function findNombre($: CheerioAPI): string {
   const ogSiteName = $('meta[property="og:site_name"]').attr('content')?.trim();
@@ -211,12 +297,16 @@ export type ClinicScrapeResult = {
   avatarUrl?: string;
   /** Logotipo completo de la clínica, sin forzar proporción: para la imagen Open Graph. */
   logoUrl?: string;
+  /** Uno o más números de móvil encontrados en la web, separados por coma: se asumen WhatsApp. */
+  whatsapp?: string;
+  email?: string;
 };
 
 /**
  * Descarga la web raíz de la clínica y extrae solo lo que necesita la demo:
- * su nombre, el icono cuadrado (avatar) y el logotipo completo (Open Graph).
- * No interpreta ni guarda ningún otro contenido.
+ * su nombre, el icono cuadrado (avatar), el logotipo completo (Open Graph),
+ * y si están disponibles, su WhatsApp y email. No interpreta ni guarda
+ * ningún otro contenido.
  */
 export async function fetchClinicInfo(url: string): Promise<ClinicScrapeResult> {
   const html = await fetchHtml(url);
@@ -229,5 +319,7 @@ export async function fetchClinicInfo(url: string): Promise<ClinicScrapeResult> 
     nombre: findNombre($),
     avatarUrl,
     logoUrl: logoUrl ?? avatarUrl,
+    whatsapp: findWhatsapp($),
+    email: findEmail($),
   };
 }

@@ -67,99 +67,18 @@ export const hero: HeroContent = {
     'Un agente que contesta el WhatsApp de tu clínica con tu tono, resuelve dudas y agenda la cita. De día, de noche y en fin de semana.',
 };
 
-// --- S1 / §8.1 — Demo guionizada del hero, sin backend ---------------------
-
-export type DemoActor = 'paciente' | 'clinica';
-
-export type DemoMessage = {
-  autor: DemoActor;
-  texto: string;
-  hora: string;
-};
-
-export type DemoChip = {
-  id: string;
-  /** Texto del chip de sugerencia, también primera pregunta de la rama. */
-  pregunta: string;
-  mensajes: DemoMessage[];
-  /** La rama del dolor agudo termina derivando a una persona. */
-  derivaAPersona?: boolean;
-};
+// --- S1 / §8.1 — Demo del hero: misma interfaz de chat y mismo agente en vivo
+// que /demo/[slug] (ver components/DemoChatInterface.tsx y
+// app/api/hero-demo/chat/route.ts), sobre una clínica ficticia sin datos
+// reales. -----------------------------------------------------------------
 
 export type HeroDemoContent = {
-  /** Clínica ficticia, nombre neutro, claramente de ejemplo. */
+  /** Clínica ficticia, nombre neutro, claramente de ejemplo. Se muestra en la cabecera del móvil. */
   clinicaFicticia: string;
-  chips: DemoChip[];
-  /** Placeholder del campo de texto libre, siempre deshabilitado. */
-  inputPlaceholderDisabled: string;
-  /** Copy que sustituye el área de entrada tras la última rama. */
-  ctaBridgeCopy: string;
 };
 
 export const heroDemo: HeroDemoContent = {
   clinicaFicticia: 'Clínica Dental Demo',
-  inputPlaceholderDisabled: 'Elige una pregunta para ver el ejemplo',
-  ctaBridgeCopy: 'Este es un ejemplo. El siguiente puede ser el de tu clínica.',
-  chips: [
-    {
-      id: 'precio-primera-visita',
-      pregunta: '¿Cuánto cuesta la primera visita?',
-      mensajes: [
-        { autor: 'paciente', texto: '¿Cuánto cuesta la primera visita?', hora: '10:14' },
-        {
-          autor: 'clinica',
-          texto:
-            'La primera visita cuesta 40 €. Incluye revisión y una radiografía si hace falta. ¿Quieres que te dé hora?',
-          hora: '10:14',
-        },
-        { autor: 'paciente', texto: 'Sí, esta semana si puede ser', hora: '10:15' },
-        {
-          autor: 'clinica',
-          texto: 'Tengo hueco el jueves a las 12:30 o el viernes a las 17:00. ¿Cuál te viene mejor?',
-          hora: '10:15',
-        },
-      ],
-    },
-    {
-      id: 'dolor-fuerte',
-      pregunta: 'Tengo un dolor fuerte, ¿me podéis ver hoy?',
-      derivaAPersona: true,
-      mensajes: [
-        { autor: 'paciente', texto: 'Tengo un dolor fuerte, ¿me podéis ver hoy?', hora: '19:52' },
-        {
-          autor: 'clinica',
-          texto:
-            'Siento que tengas dolor. Para una urgencia así aviso ahora mismo al equipo para que lo vean ellos. ¿Me confirmas tu nombre?',
-          hora: '19:52',
-        },
-        { autor: 'paciente', texto: 'Sí, soy Marta Ruiz', hora: '19:53' },
-        {
-          autor: 'clinica',
-          texto: 'Gracias, Marta. Ya está avisado el equipo y te escriben enseguida por aquí.',
-          hora: '19:53',
-        },
-      ],
-    },
-    {
-      id: 'seguro',
-      pregunta: '¿Trabajáis con mi seguro?',
-      mensajes: [
-        { autor: 'paciente', texto: '¿Trabajáis con mi seguro?', hora: '09:03' },
-        {
-          autor: 'clinica',
-          texto: 'Depende de la aseguradora. Dime cuál tienes y te confirmo si trabajamos con ella.',
-          hora: '09:03',
-        },
-        { autor: 'paciente', texto: 'Adeslas', hora: '09:04' },
-        {
-          autor: 'clinica',
-          texto:
-            'Sí, trabajamos con Adeslas. La primera visita y la revisión están cubiertas; el resto depende de tu póliza.',
-          hora: '09:04',
-        },
-      ],
-    },
-  ],
 };
 
 // ---------------------------------------------------------------------------

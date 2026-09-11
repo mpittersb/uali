@@ -14,6 +14,7 @@ const config: Config = {
         slate: 'rgb(var(--slate) / <alpha-value>)',
         clinical: 'rgb(var(--clinical) / <alpha-value>)',
         sky: 'rgb(var(--sky) / <alpha-value>)',
+        online: 'rgb(var(--online) / <alpha-value>)',
       },
       fontFamily: {
         display: ['var(--font-bricolage)'],

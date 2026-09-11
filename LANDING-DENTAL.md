@@ -136,7 +136,7 @@ Orden definitivo. Cada sección lleva: eyebrow, titular, cuerpo, y su layout.
 - **Titular OPCIÓN B (elegida):** `Un paciente que escribe y no recibe respuesta, escribe a la clínica siguiente.`
 - **Subtítulo:** `Un agente que contesta el WhatsApp de tu clínica, da hora y avisa a tu equipo cuando hace falta una persona. Sin cambiar tu agenda ni tu programa.`
 - **CTA:** primario + microcopy.
-- **Layout:** dos columnas 55/45 en desktop. Izquierda titular; derecha, el widget de demo (8.1). En móvil, el widget va **debajo** del CTA, con altura fija de 420 px para no romper el scroll.
+- **Layout:** dos columnas 55/45 en desktop. Izquierda titular; derecha, el widget de demo (8.1), con la carcasa de móvil visible en todos los anchos. En móvil, el widget va **debajo** del CTA, con altura fija para no romper el scroll.
 - **Nota:** el hero actual (`Mientras tú duermes…`) funciona bien de estructura pero es genérico. Se conserva la composición, se reescribe el texto en clave dental y el mockup estático se sustituye por la demo real.
 
 ### S2 — Barra de credibilidad
@@ -289,26 +289,23 @@ No compite con el hilo de conversación: lo prolonga. Es el único elemento deco
 Enseñar el agente real (conversación de WhatsApp, entrada de cita en la agenda) en lugar de ilustraciones abstractas. Tratamiento: recorte generoso, un solo detalle enfocado por captura, marco de 1 px, sin mockups de portátil ni de móvil flotando en perspectiva. Si aún no hay capturas reales, usa conversaciones reconstruidas fieles y **no las presentes como cliente real**.
 
 ### 7.6 Movimiento
-Un solo momento orquestado: el chat de la demo del hero, que escribe la primera respuesta al cargar. El resto, aparición por scroll de 12 px con opacidad, 300 ms, una sola vez. Respeta `prefers-reduced-motion`. Nada de parallax ni de contadores animados.
+Un solo momento orquestado: el indicador de "escribiendo…" del chat de la demo del hero antes de cada respuesta del agente. El resto, aparición por scroll de 12 px con opacidad, 300 ms, una sola vez. Respeta `prefers-reduced-motion`. Nada de parallax ni de contadores animados.
 
 ---
 
 ## 8. Componentes
 
-### 8.1 Demo del hero — **PLACEHOLDER, sin backend**
+### 8.1 Demo del hero — agente real, clínica ficticia
 
-⚠️ **Estado actual: no hay backend y no se va a construir todavía.** El objetivo de esta iteración es cerrar copy, estilos y layout. Construye **solo el modo guionizado**. No crees rutas de API, no llames a ningún endpoint, no instales SDKs de modelos. Si te falta algo para que funcione de verdad, la respuesta es que no tiene que funcionar de verdad todavía.
+**Estado actual: hay backend.** El hero usa el mismo componente de chat y el mismo agente en vivo que `/demo/[slug]` (`components/DemoChatInterface.tsx`, `lib/demos/agent.ts`), apuntando a `app/api/hero-demo/chat/route.ts` en lugar de al store de demos reales: no hay una clínica real detrás, así que esta ruta construye una clínica ficticia en memoria y no aparece en el listado de demos que gestiona el admin.
 
-**Qué se construye ahora:**
-- El componente visual completo y definitivo: burbujas, timestamps, indicador de escribiendo, campo de entrada, chips de sugerencia.
-- Conversación **guionizada** definida en el archivo de contenido, no en el componente. Al pulsar un chip, se reproduce la rama correspondiente con retardos realistas (700–1200 ms + indicador de escribiendo).
-- 3 chips de sugerencia, cada uno con su rama escrita: `¿Cuánto cuesta la primera visita?` · `Tengo un dolor fuerte, ¿me podéis ver hoy?` · `¿Trabajáis con mi seguro?`
-- La rama del dolor agudo **termina derivando a una persona**. Es el ejemplo más valioso de los tres.
-- El campo de texto libre queda visible pero deshabilitado, con placeholder `Elige una pregunta para ver el ejemplo`. No simules comprensión de texto libre: un agente falso que responde mal a lo que le escriben hace más daño que no tenerlo.
-- Tras la última rama, sustituye el área de entrada por el CTA primario con el puente: `Este es un ejemplo. El siguiente puede ser el de tu clínica.`
-- Clínica **ficticia**, nombre neutro, datos claramente de ejemplo.
+**Qué es:**
+- El mismo componente visual y funcional que la demo real: burbujas, timestamps, indicador de escribiendo, campo de entrada habilitado, 3 chips de sugerencia solo en el primer mensaje (`Primera visita` · `Cambiar una cita` · `¿Trabajáis con mi seguro?`).
+- El paciente puede escribir libremente y el agente responde de verdad, con las mismas reglas de seguridad clínica y de alcance que en `/demo/[slug]` (deriva siempre ante dolor agudo, sangrado o traumatismo; nunca da un diagnóstico).
+- Clínica **ficticia**, nombre neutro, datos claramente de ejemplo (`Clínica Dental Demo`). El primer mensaje se presenta como `Hola, soy el agente de la clínica.` en vez de nombrar la clínica ficticia, para no sonar a que existe de verdad.
+- Cada pocos mensajes del paciente, el agente ofrece el CTA de puente hacia Calendly, igual que en la demo real.
 
-**Preparado para después:** aísla la lógica tras una interfaz `getAgentReply(messages): Promise<Message>` cuya única implementación actual lee del guion. Cuando exista backend, se sustituye esa función y el componente no se toca.
+**Única diferencia con `/demo/[slug]`:** la carcasa de móvil se mantiene en todos los anchos (en la demo real, por debajo de 480 px pasa a ocupar la pantalla completa, que es la experiencia real que esa página simula; el hero es un widget dentro de la landing, no una pantalla completa).
 
 ### 8.2 Calculadora de mensajes sin contestar
 Tres controles, no más. Valores por defecto conservadores y **editables por el usuario**:
@@ -355,7 +352,7 @@ Esta es una landing de un servicio para el sector sanitario. Las reglas siguient
 1. **Contenido.** Extrae todos los textos a `content/landing-dental.ts` como objetos tipados por sección. Ningún literal dentro de los componentes. Esto es lo que permite iterar copy sin tocar UI.
 2. **Tokens.** Aplica la paleta y la escala tipográfica de la sección 7 en la config de Tailwind.
 3. **Secciones estáticas.** S2–S7, S9–S12. Mobile primero.
-4. **Componentes interactivos.** Calculadora (8.2) primero, demo guionizada del hero (8.1) después.
+4. **Componentes interactivos.** Calculadora (8.2) primero, demo del hero (8.1) después.
 5. **Repaso.** Checklist de la sección 12.
 
 **Alcance de esta iteración:** copy, estilos y layout. Nada de backend, nada de integraciones, nada de envío real de formularios. El modal del CTA (8.3) se construye visualmente y su `onSubmit` deja un `console.log` con un `TODO`.
@@ -374,8 +371,8 @@ Al terminar cada fase, para y resume qué has hecho y qué `TODO` has dejado abi
 - [ ] No hay un solo número que no sea verificable o calculado por el visitante.
 - [ ] No hay nombres de software de gestión sin confirmar.
 - [ ] El amarillo solo está en los CTA.
-- [ ] La demo del hero es puramente guionizada y no llama a ninguna API.
-- [ ] El campo de texto libre de la demo está deshabilitado y no finge entender.
+- [ ] La demo del hero deriva siempre ante dolor agudo, sangrado o traumatismo, igual que la demo real.
+- [ ] La carcasa de móvil del hero se mantiene en todos los anchos, incluido 360 px.
 - [ ] Legible y usable a 360 px de ancho.
 - [ ] Foco de teclado visible en botones, chips, acordeón y sliders.
 - [ ] `prefers-reduced-motion` respetado.

@@ -29,11 +29,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   }
 
   try {
-    const { message, objetivoCumplido, fueraDeGuion, resolucionNegativa } = await getAgentReply(
-      demo,
-      parsed.data.messages,
-    );
-    return NextResponse.json({ message, objetivoCumplido, fueraDeGuion, resolucionNegativa });
+    const { message, objetivoCumplido, fueraDeGuion, resolucionNegativa, escaladaHumano } =
+      await getAgentReply(demo, parsed.data.messages);
+    return NextResponse.json({ message, objetivoCumplido, fueraDeGuion, resolucionNegativa, escaladaHumano });
   } catch (error) {
     console.error('[api/demo/chat] fallo al generar la respuesta del agente', error);
     return NextResponse.json({ error: 'No se pudo generar respuesta' }, { status: 500 });

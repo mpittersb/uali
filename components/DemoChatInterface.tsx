@@ -43,15 +43,21 @@ export function DemoChatInterface({
   slug,
   nombre,
   avatarUrl,
+  endpoint,
+  saludo,
 }: {
   slug: string;
   nombre: string;
   avatarUrl?: string;
+  /** Por defecto `/api/demo/${slug}/chat`. El hero apunta a `/api/hero-demo/chat`, que usa el mismo agente sobre una clínica ficticia en vez del store de demos reales. */
+  endpoint?: string;
+  /** Frase de presentación, antes de "Puedes pedirme...". Por defecto `el agente de WhatsApp de ${nombre}`. */
+  saludo?: string;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       autor: 'clinica',
-      texto: `Hola, soy el agente de WhatsApp de ${nombre}. Puedes pedirme una primera visita, cambiar o anular una cita, o preguntarme sobre la cobertura de tu seguro.`,
+      texto: `Hola, soy ${saludo ?? `el agente de WhatsApp de ${nombre}`}. Puedes pedirme una primera visita, cambiar o anular una cita, o preguntarme sobre la cobertura de tu seguro.`,
       hora: nowLabel(),
       estado: 'leido',
     },
@@ -85,7 +91,7 @@ export function DemoChatInterface({
     setMessagesSinceCta(nextMessagesSinceCta);
 
     try {
-      const response = await fetch(`/api/demo/${slug}/chat`, {
+      const response = await fetch(endpoint ?? `/api/demo/${slug}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: nextMessages }),

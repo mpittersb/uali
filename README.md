@@ -1,4 +1,4 @@
-# WAAI
+# UALI
 
 Base inicial del proyecto siguiendo la arquitectura y requisitos de CLAUDE.md.
 
