@@ -18,8 +18,8 @@ export async function generateMetadata({
     return { title: 'Demo no encontrada' };
   }
 
-  const title = `Demo · ${demo.nombre}`;
-  const description = `Así responde un agente de WhatsApp a los pacientes de ${demo.nombre}.`;
+  const title = `Agente de WhatsApp para ${demo.nombre}`;
+  const description = 'Escríbele como lo haría un paciente y sorpréndete de cómo responde.';
   const ogImageUrl = `https://${brand.demoDomain}/api/og/${demo.slug}`;
 
   return {
