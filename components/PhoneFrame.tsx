@@ -25,7 +25,7 @@ export function PhoneFrame({ children, className, alwaysFramed = false }: PhoneF
       className={cn(
         'relative flex flex-col overflow-hidden bg-paper',
         alwaysFramed
-          ? 'h-[520px] w-full max-w-[320px] rounded-[2.25rem] border-[8px] border-ink shadow-2xl sm:h-[580px] sm:max-w-[360px] sm:rounded-[2.5rem] sm:border-[9px] lg:h-[640px] lg:max-w-[380px] lg:rounded-[2.75rem] lg:border-[10px]'
+          ? 'h-[480px] w-full max-w-[260px] rounded-[2.25rem] border-[8px] border-ink shadow-2xl sm:h-[540px] sm:max-w-[300px] sm:rounded-[2.5rem] sm:border-[9px] lg:h-[600px] lg:max-w-[330px] lg:rounded-[2.75rem] lg:border-[10px]'
           : 'h-dvh w-full min-[480px]:h-auto min-[480px]:min-h-[600px] min-[480px]:w-[390px] min-[480px]:flex-1 min-[480px]:rounded-[2.75rem] min-[480px]:border-[10px] min-[480px]:border-ink min-[480px]:shadow-2xl',
         className,
       )}

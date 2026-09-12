@@ -9,8 +9,8 @@ type Tone = 'light' | 'dark';
 // necesitan saber sobre qué tone (Section) se pintan.
 const variantClasses: Record<Variant, Record<Tone, string>> = {
   primary: {
-    light: 'bg-amber text-ink hover:bg-amber/90 active:bg-amber/80',
-    dark: 'bg-amber text-ink hover:bg-amber/90 active:bg-amber/80',
+    light: 'bg-acid text-ink hover:bg-acid/90 active:bg-acid/80',
+    dark: 'bg-acid text-ink hover:bg-acid/90 active:bg-acid/80',
   },
   secondary: {
     light: 'border border-ink/20 text-ink hover:border-ink/40 hover:bg-ink/5',

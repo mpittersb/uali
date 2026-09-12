@@ -7,6 +7,9 @@ export type StepBase = {
 export type SingleSelectStep = StepBase & {
   tipo: 'single-select';
   opciones: string[];
+  // Si la opción marcada coincide con el último elemento de `opciones`,
+  // se revela un campo de texto libre para que el usuario la concrete.
+  otro?: { placeholder: string };
 };
 
 export type MultiSelectStep = StepBase & {

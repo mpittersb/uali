@@ -65,13 +65,13 @@ Se definen una sola vez en `app/globals.css` como variables CSS y se exponen en 
 --paper      #F2F4F1   fondo claro (blanco ligeramente verdoso)
 --paper-warm #FFFFFF   tarjetas sobre paper
 --jade       #14806A   acento de marca (verde profundo)
---amber      #F5B72F   CTA primario, se usa poco y siempre para lo mismo
+--acid       #0CC34F   CTA primario, verde del logotipo, se usa poco y siempre para lo mismo
 --slate      #5C6B66   texto secundario
 --clinical   #E8EFEC   tinta plana verde-gris, solo fondo de sección
 --sky        #DCE7EE   tinta plana azul clínico, solo fondo de sección
 ```
 
-Regla dura: **el ámbar es el color de "haz clic aquí"**. Si aparece en algo que no es un CTA, está mal.
+Regla dura: **el acid es el color de "haz clic aquí"**. Si aparece en algo que no es un CTA, está mal.
 
 `--clinical` y `--sky` son **fondos de sección y nada más**: no se usan en texto, bordes, iconos ni gráficos. Existen para dar el ritmo de tintas planas del registro sanitario.
 

@@ -10,7 +10,7 @@ const config: Config = {
         paper: 'rgb(var(--paper) / <alpha-value>)',
         'paper-warm': 'rgb(var(--paper-warm) / <alpha-value>)',
         jade: 'rgb(var(--jade) / <alpha-value>)',
-        amber: 'rgb(var(--amber) / <alpha-value>)',
+        acid: 'rgb(var(--acid) / <alpha-value>)',
         slate: 'rgb(var(--slate) / <alpha-value>)',
         clinical: 'rgb(var(--clinical) / <alpha-value>)',
         sky: 'rgb(var(--sky) / <alpha-value>)',

@@ -4,7 +4,7 @@ import { Footer } from '@/components/Footer';
 import { Section } from '@/components/ui/Section';
 import { Container } from '@/components/ui/Container';
 import { Eyebrow } from '@/components/ui/Eyebrow';
-import { Button } from '@/components/ui/Button';
+import { CalendlyButton } from '@/components/CalendlyButton';
 import { Card } from '@/components/ui/Card';
 import { Accordion, type AccordionItemData } from '@/components/ui/Accordion';
 import { Calculator } from '@/components/Calculator';
@@ -58,21 +58,19 @@ const faqItems: AccordionItemData[] = faq.items.map((item) => ({
 export default function HomePage() {
   return (
     <>
-      <Header ctaLabel={cta.primaryLabel} ctaHref="/empezar" />
+      <Header ctaLabel={cta.primaryLabel} />
 
       <main>
         {/* S1 — Hero, con demo interactiva en vivo sobre clínica ficticia (§8.1) */}
         <Section tone="light" className="!pt-[40px] sm:!pt-[72px]">
           <Container>
-            <div className="grid items-center gap-12 lg:grid-cols-[55fr_45fr] lg:gap-16">
+            <div className="grid items-start gap-12 lg:grid-cols-[55fr_45fr] lg:gap-16">
               <div>
                 <Eyebrow tone="light">{hero.eyebrow}</Eyebrow>
                 <h1 className="mt-4 text-display-2xl text-ink">{hero.headline}</h1>
                 <p className="mt-6 max-w-lg text-body-lg text-slate">{hero.subhead}</p>
                 <div className="mt-8 flex flex-col items-start gap-3">
-                  <Button href="/empezar" variant="primary" tone="light">
-                    {cta.primaryLabel}
-                  </Button>
+                  <CalendlyButton label={cta.primaryLabel} source="hero" />
                 </div>
               </div>
               <div className="flex justify-center">
@@ -206,9 +204,7 @@ export default function HomePage() {
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="text-display-lg text-paper">{closing.title}</h2>
               <div className="mt-8 flex justify-center">
-                <Button href="/empezar" variant="primary" tone="dark">
-                  {cta.primaryLabel}
-                </Button>
+                <CalendlyButton label={cta.primaryLabel} tone="dark" source="closing" />
               </div>
             </div>
           </Container>

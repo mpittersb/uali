@@ -18,7 +18,7 @@ const colorTokens = [
   { name: 'paper', hex: '#F2F4F1', className: 'bg-paper', textClass: 'text-ink' },
   { name: 'paper-warm', hex: '#FFFFFF', className: 'bg-paper-warm', textClass: 'text-ink' },
   { name: 'jade', hex: '#14806A', className: 'bg-jade', textClass: 'text-paper-warm' },
-  { name: 'amber', hex: '#F5B72F', className: 'bg-amber', textClass: 'text-ink' },
+  { name: 'acid', hex: '#0CC34F', className: 'bg-acid', textClass: 'text-ink' },
   { name: 'slate', hex: '#5C6B66', className: 'bg-slate', textClass: 'text-paper-warm' },
 ] as const;
 

@@ -14,7 +14,7 @@ export function DemoCallout({ slug }: { slug: string }) {
           href={brand.calendlyUrl}
           target="_blank"
           rel="noopener"
-          className="font-medium text-jade underline min-[480px]:text-amber"
+          className="font-medium text-jade underline min-[480px]:text-acid"
           onClick={() => track('calendly_click', { source: 'demo-page', slug })}
         >
           {demoPageContent.ctaLabel}

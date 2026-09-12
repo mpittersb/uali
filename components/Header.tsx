@@ -1,26 +1,21 @@
 import Link from 'next/link';
-import { brand } from '@/config/brand';
-import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Logo } from '@/components/Logo';
+import { CalendlyButton } from '@/components/CalendlyButton';
 
 type HeaderProps = {
   ctaLabel: string;
-  ctaHref: string;
 };
 
-export function Header({ ctaLabel, ctaHref }: HeaderProps) {
+export function Header({ ctaLabel }: HeaderProps) {
   return (
     <header className="border-b border-ink/10 bg-paper">
       <Container>
         <div className="flex h-20 items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 text-display-md text-ink">
+          <Link href="/" className="flex items-center">
             <Logo />
-            {brand.name}
           </Link>
-          <Button href={ctaHref} variant="primary" tone="light">
-            {ctaLabel}
-          </Button>
+          <CalendlyButton label={ctaLabel} source="header" />
         </div>
       </Container>
     </header>

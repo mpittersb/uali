@@ -22,15 +22,17 @@ export type CtaContent = {
 };
 
 export const cta: CtaContent = {
-  primaryLabel: 'Prueba tu agente',
+  primaryLabel: 'Habla con nosotros',
   secondaryLabel: 'Hablar con nosotros',
 };
 
-// TODO (§3, §8.3): el flujo real de "escanear web → montar agente de prueba"
-// está sin definir. El CTA primario debe abrir el modal por pasos existente
-// con paso 1 = URL de la clínica (campo único) y datos de contacto al final,
-// tras una interfaz `onSubmitClinicUrl(url)` aislada. No inventar el escaneo
-// ni prometer un plazo.
+// TODO (§3, §8.3, decisión de Matt): mientras no esté definido dónde
+// aterrizan las respuestas de /empezar (webhook/Notion sin configurar), el
+// CTA primario salta ese formulario y va directo a Calendly (ver
+// CalendlyButton). Cuando el destino de leads esté resuelto, retomar el
+// flujo original: paso 1 = URL de la clínica (campo único) y datos de
+// contacto al final, tras una interfaz `onSubmitClinicUrl(url)` aislada. No
+// inventar el escaneo ni prometer un plazo.
 
 // ---------------------------------------------------------------------------
 // Meta (no especificado en LANDING-DENTAL.md)
@@ -336,7 +338,6 @@ export const process: ProcessContent = {
 export type FaqItem = {
   id: string;
   pregunta: string;
-  /** TODO: sin redactar, ver nota bajo el array. */
   respuesta: string;
 };
 
@@ -346,24 +347,60 @@ export type FaqContent = {
   items: FaqItem[];
 };
 
-// TODO (§6 S11, §9.4): LANDING-DENTAL.md solo fija las preguntas, no las
-// respuestas. Las de precio, permanencia y datos de paciente las valida Matt
-// explícitamente antes de publicar; el resto tampoco tiene texto fuente, así
-// que se dejan igual de vacías para no inventar tono ni contenido a ojo.
 export const faq: FaqContent = {
   eyebrow: 'Preguntas frecuentes',
   title: 'Antes de que preguntes',
   items: [
-    { id: 'saben-que-no-es-persona', pregunta: '¿Mis pacientes van a saber que no es una persona?', respuesta: '' },
-    { id: 'datos-pacientes', pregunta: '¿Qué pasa con los datos de mis pacientes?', respuesta: '' },
-    { id: 'urgencia-dentista', pregunta: '¿Y si una urgencia necesita hablar con el dentista?', respuesta: '' },
-    { id: 'precios-tratamientos', pregunta: '¿Puede dar precios de tratamientos?', respuesta: '' },
-    { id: 'conecta-programa-gestion', pregunta: '¿Se conecta con mi programa de gestión?', respuesta: '' },
-    { id: 'precio-permanencia', pregunta: '¿Cuánto cuesta y hay permanencia?', respuesta: '' },
-    { id: 'trabajo-equipo', pregunta: '¿Cuánto trabajo tiene esto para mi equipo?', respuesta: '' },
+    {
+      id: 'saben-que-no-es-persona',
+      pregunta: '¿Mis pacientes van a saber que no es una persona?',
+      respuesta:
+        'Sí, y a propósito. Se presenta como el asistente de la clínica en el primer mensaje, así nadie se siente engañado. Lo que el paciente nota de verdad es que le contestan en segundos. Y en cuanto pide algo que se sale de citas o información, la conversación pasa a tu equipo.',
+    },
+    {
+      id: 'datos-pacientes',
+      pregunta: '¿Qué pasa con los datos de mis pacientes?',
+      respuesta:
+        'Se maneja lo mínimo para dar una cita: nombre, teléfono y el motivo en una frase. Nada de historia clínica.',
+    },
+    {
+      id: 'urgencia-dentista',
+      pregunta: '¿Y si una urgencia necesita hablar con el dentista?',
+      respuesta:
+        'El asistente reconoce las señales de urgencia — dolor fuerte, golpe, sangrado, hinchazón — y hace dos cosas a la vez: le da al paciente el teléfono directo de la clínica y avisa a tu equipo en ese momento. No intenta resolverla ni da consejo clínico. Nunca.',
+    },
+    {
+      id: 'precios-tratamientos',
+      pregunta: '¿Puede dar precios de tratamientos?',
+      respuesta:
+        'Los que tú decidas. En lo que ya tiene un precio claro — primera visita, limpieza, blanqueamiento — lo dice sin rodeos. En lo demás responde que depende de la revisión y ofrece cita de valoración. Si una cifra no está en tu lista, no la dice. No se la inventa.',
+    },
+    {
+      id: 'conecta-programa-gestion',
+      pregunta: '¿Se conecta con mi programa de gestión?',
+      respuesta:
+        'Depende del tuyo. Si tiene una API abierta a terceros, la cita entra sola en tu agenda y no tocáis nada. Y si no la tiene, tampoco es un problema: montamos un sistema de solicitudes de cita donde tu equipo solo tiene que darle a confirmar.',
+    },
+    {
+      id: 'precio-permanencia',
+      pregunta: '¿Cuánto cuesta y hay permanencia?',
+      respuesta:
+        'El precio va de 200 € a 500 €, según cada clínica, más una pequeña cuota mensual. Te lo decimos cerrado antes de empezar, sin sorpresas. No hay permanencia: si un mes decides parar, paras.',
+    },
+    {
+      id: 'trabajo-equipo',
+      pregunta: '¿Cuánto trabajo tiene esto para mi equipo?',
+      respuesta:
+        'Una reunión de 40 minutos contigo: horarios, tratamientos, precios y las cinco preguntas que más os repiten. El resto lo montamos nosotros, y en unos 7 días lo tienes funcionando (si tu clínica tiene algo especial entre manos, puede irse un poco más). Tú lo pruebas, nos dices qué suena raro y lo ajustamos. Después tu equipo solo entra cuando el asistente le pasa una conversación.',
+    },
     // Añadida: con canal único, un dentista pregunta por el teléfono sí o sí.
     // Mejor responderla en la página que dejar que la piense en silencio.
-    { id: 'y-el-telefono', pregunta: '¿Y las llamadas de teléfono?', respuesta: '' },
+    {
+      id: 'y-el-telefono',
+      pregunta: '¿Y las llamadas de teléfono?',
+      respuesta:
+        'Esto es solo WhatsApp. Las llamadas se siguen cogiendo igual que ahora — con la diferencia de que recepción tiene las manos libres para cogerlas, porque ya no está tecleando mensajes entre paciente y paciente.',
+    },
   ],
 };
 

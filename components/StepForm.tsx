@@ -10,6 +10,7 @@ import {
   buildDefaultValues,
   buildFormSchema,
   fieldsForStep,
+  otroFieldId,
   zodResolver,
   type FormValues,
 } from '@/lib/form-schema';
@@ -102,10 +103,22 @@ export function StepForm({ schema, sector, onPhaseChange }: StepFormProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  const prevStepIndexRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (phase !== 'form') return;
     track('form_step_view', { step: stepIndex + 1, id: currentStep.id });
-    headingRef.current?.focus();
+
+    // No robamos el foco en la carga inicial de la página: solo cuando el
+    // paso cambia de verdad (avanzar o volver), para anunciarlo a lectores
+    // de pantalla. Comparar contra el índice anterior (en vez de un flag de
+    // "primera vez") evita que el doble efecto de React StrictMode en
+    // desarrollo lo dispare igualmente al montar.
+    const esNavegacion =
+      prevStepIndexRef.current !== null && prevStepIndexRef.current !== stepIndex;
+    prevStepIndexRef.current = stepIndex;
+
+    if (esNavegacion) headingRef.current?.focus();
   }, [stepIndex, phase, currentStep.id]);
 
   useEffect(() => {
@@ -195,6 +208,11 @@ export function StepForm({ schema, sector, onPhaseChange }: StepFormProps) {
 
   const errors = form.formState.errors;
   const submitting = phase === 'submitting';
+
+  const singleSelectOtroActivo =
+    currentStep.tipo === 'single-select' &&
+    !!currentStep.otro &&
+    form.watch(currentStep.id) === currentStep.opciones[currentStep.opciones.length - 1];
 
   return (
     <div className="mx-auto w-full max-w-xl">
@@ -293,7 +311,7 @@ export function StepForm({ schema, sector, onPhaseChange }: StepFormProps) {
               <ContactFields step={currentStep} form={form} onAdvance={() => void goNext()} />
             )}
 
-            {currentStep.tipo !== 'single-select' && (
+            {(currentStep.tipo !== 'single-select' || singleSelectOtroActivo) && (
               <div className="mt-8">
                 <Button
                   type="button"
@@ -324,6 +342,11 @@ function SingleSelectField({
   onSelect,
 }: FieldProps<Extract<Step, { tipo: 'single-select' }>> & { onSelect: () => void }) {
   const error = form.formState.errors[step.id];
+  const ultimaOpcion = step.opciones[step.opciones.length - 1];
+  const seleccionada = form.watch(step.id);
+  const otroActivo = !!step.otro && seleccionada === ultimaOpcion;
+  const otroKey = otroFieldId(step.id);
+  const otroError = form.formState.errors[otroKey];
 
   return (
     <div>
@@ -331,6 +354,7 @@ function SingleSelectField({
         {step.opciones.map((opcion) => {
           const inputId = `${step.id}-${opcion}`;
           const registered = form.register(step.id);
+          const esOtro = !!step.otro && opcion === ultimaOpcion;
 
           return (
             <label key={opcion} htmlFor={inputId} className={optionCard}>
@@ -342,7 +366,7 @@ function SingleSelectField({
                 {...registered}
                 onChange={(event) => {
                   void registered.onChange(event);
-                  window.setTimeout(onSelect, 180);
+                  if (!esOtro) window.setTimeout(onSelect, 180);
                 }}
               />
               {opcion}
@@ -354,6 +378,21 @@ function SingleSelectField({
         <p className={fieldError} role="alert">
           ⚠ {error.message as string}
         </p>
+      )}
+      {otroActivo && (
+        <div className="mt-3">
+          <input
+            type="text"
+            placeholder={step.otro?.placeholder}
+            className={fieldInput}
+            {...form.register(otroKey)}
+          />
+          {otroError && (
+            <p className={fieldError} role="alert">
+              ⚠ {otroError.message as string}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

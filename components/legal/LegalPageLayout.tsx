@@ -12,7 +12,7 @@ type LegalPageLayoutProps = {
 export function LegalPageLayout({ content }: LegalPageLayoutProps) {
   return (
     <>
-      <Header ctaLabel={landingDentalContent.cta.primaryLabel} ctaHref="/empezar" />
+      <Header ctaLabel={landingDentalContent.cta.primaryLabel} />
 
       <main>
         <Section tone="light">
