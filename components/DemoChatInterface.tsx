@@ -185,7 +185,9 @@ export function DemoChatInterface({
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder="Escribe como si fueras un paciente…"
-          className="flex-1 rounded-full border border-ink/10 bg-paper-warm px-4 py-3 text-body-sm text-ink outline-none focus:border-jade"
+          // 16px exactos: por debajo, iOS Safari hace zoom y reposiciona el
+          // viewport al enfocar el input. text-body-sm (14px) lo dispara.
+          className="flex-1 rounded-full border border-ink/10 bg-paper-warm px-4 py-3 text-[16px] text-ink outline-none focus:border-jade"
           disabled={sending}
         />
         <button

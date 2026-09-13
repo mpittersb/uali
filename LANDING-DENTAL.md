@@ -66,12 +66,12 @@ Reemplazos de vocabulario, obligatorios en toda la página:
 
 **Una sola acción:** que la clínica pruebe su propio agente.
 
-- **CTA primario (texto único en toda la página):** `Prueba cómo sería tu agente`
-- **Microcopy bajo el CTA:** `Nos das la web de tu clínica. En un minuto tienes un agente con tus tratamientos, tu horario y tu tono para hablar con él.`
-- **CTA secundario, solo en el footer:** `Hablar con nosotros` (Calendly, pestaña nueva).
-- No hay menú de navegación. El CTA primario aparece en: hero, tras la calculadora, tras el bloque de entregable y en el cierre. Siempre con el mismo texto. Nunca "Empieza ahora", "Solicita información" ni variantes.
+- **CTA único en toda la página (texto real, implementado):** `Habla con nosotros`.
+- No hay menú de navegación. El CTA aparece en: cabecera, hero y cierre. Siempre con el mismo texto (`cta.primaryLabel` en `content/landing-dental.ts`).
 
-⚠️ **PENDIENTE (flujo del CTA):** el flujo real de "escanear web → montar agente de prueba" está por definir. Hasta que lo esté, el CTA abre el modal por pasos existente, con el primer paso = **URL de la clínica** (campo único, sin fricción) y los datos de contacto **al final**, nunca antes de que haya visto algo. Deja el componente con una interfaz `onSubmitClinicUrl(url)` aislada para poder enchufar el flujo real sin tocar el resto.
+**Estado real del CTA (cambio respecto a la versión original de este documento):** mientras no exista un destino de leads definido para `/empezar`, el CTA **no abre ningún modal ni formulario**: es un `CalendlyButton` que lleva directo a `brand.calendlyUrl` en pestaña nueva. Es un puente deliberado, documentado como `TODO` junto a `cta` en `content/landing-dental.ts` — no un olvido.
+
+`/empezar` existe como página completa (no modal) con el motor de formulario por pasos de CLAUDE.md §7, pero hoy **no está enlazada desde ningún CTA de la landing** — solo aparece en `sitemap.ts`. Queda construida y a la espera de que se resuelva el destino del lead (webhook/CRM) y de que se decida si vuelve a engancharse al CTA. Antes de reengancharla, revisar que el primer paso siga siendo la URL de la clínica y los datos de contacto al final, tal y como pedía la versión original de esta sección.
 
 ---
 
@@ -130,6 +130,8 @@ Lo que convierte una landing genérica en una landing dental:
 
 Orden definitivo. Cada sección lleva: eyebrow, titular, cuerpo, y su layout.
 
+**Estado real en `app/page.tsx` (actualizado tras Fase 4 y los ajustes de lanzamiento):** el orden construido es S1 → S3 → S8 → S4 → S5 → S10 → S7 → S11 → S12. **S2, S6 y S9 no se han construido**: sus tipos y algo de contenido siguen definidos en `content/landing-dental.ts` (S2, `credibility`, queda como export sin usar), pero no se redactó ni se montó S6 ni S9, y ninguna de las tres aparece en la página. Si se retoman, van en el hueco de este orden original; si se decide no hacerlas, hay que borrar el export muerto de `credibility`.
+
 ### S1 — Hero (con demo interactiva)
 - **Eyebrow:** `AGENTE PARA CLÍNICAS DENTALES`
 - **Titular OPCIÓN A:** `Tu recepción está ocupada. Tu próximo paciente, no espera.`
@@ -139,8 +141,8 @@ Orden definitivo. Cada sección lleva: eyebrow, titular, cuerpo, y su layout.
 - **Layout:** dos columnas 55/45 en desktop. Izquierda titular; derecha, el widget de demo (8.1), con la carcasa de móvil visible en todos los anchos. En móvil, el widget va **debajo** del CTA, con altura fija para no romper el scroll.
 - **Nota:** el hero actual (`Mientras tú duermes…`) funciona bien de estructura pero es genérico. Se conserva la composición, se reescribe el texto en clave dental y el mockup estático se sustituye por la demo real.
 
-### S2 — Barra de credibilidad
-Justo debajo del hero, franja de altura contenida. **Aquí es donde Auryx pone métricas de resultados. Nosotros todavía no tenemos clientes, así que no ponemos métricas de resultados.**
+### S2 — Barra de credibilidad ⚠️ NO CONSTRUIDA
+No aparece en la página publicada. El contenido (`credibility` en `content/landing-dental.ts`) sigue definido pero sin usar. Justo debajo del hero, franja de altura contenida. **Aquí es donde Auryx pone métricas de resultados. Nosotros todavía no tenemos clientes, así que no ponemos métricas de resultados.**
 En su lugar, tres o cuatro hechos verificables del propio servicio:
 - `Responde en segundos, 24/7`
 - `Solo clínicas dentales`
@@ -180,7 +182,8 @@ En su lugar, tres o cuatro hechos verificables del propio servicio:
   5. `Reconoce al paciente` — Sabe si ya ha estado en la clínica y qué tenía pendiente.
   6. `Recuerda la cita` — Aviso el día antes y confirmación, para reducir ausencias.
 
-### S6 — Lo humano
+### S6 — Lo humano ⚠️ NO CONSTRUIDA
+No se llegó a redactar ni a montar: no hay contenido en `content/landing-dental.ts` ni sección en `app/page.tsx`. La objeción nº1 ("mis pacientes no quieren hablar con un robot") queda hoy sin una sección dedicada que la responda de frente.
 - **Eyebrow:** `HABLAR CON ÉL`
 - **Titular OPCIÓN A:** `Tus pacientes no notan que hablan con un sistema. Y si lo notan, no les molesta.`
 - **Titular OPCIÓN B (elegida):** `Escribe como tu clínica, no como un formulario automático.`
@@ -201,7 +204,8 @@ En su lugar, tres o cuatro hechos verificables del propio servicio:
 - Ver especificación completa en 8.2.
 - **CTA justo debajo del resultado**, con puente: `Ese cálculo es una estimación. El agente sí puedes probarlo.`
 
-### S9 — Qué te entregamos
+### S9 — Qué te entregamos ⚠️ NO CONSTRUIDA
+No se llegó a redactar ni a montar: no hay contenido en `content/landing-dental.ts` ni sección en `app/page.tsx`.
 - **Eyebrow:** `QUÉ RECIBES`
 - **Titular:** `Qué hay exactamente cuando esto está en marcha.`
 - **Por qué existe:** es la pregunta que hace el comprador cuando ya le cuadra. Sin esto, la landing convence pero no aterriza.
@@ -237,11 +241,13 @@ En su lugar, tres o cuatro hechos verificables del propio servicio:
 
 ## 7. Sistema visual
 
-La base actual (verde muy oscuro + crema + amarillo mostaza, display geométrico bold, eyebrow en mono) es sólida y ya tiene personalidad. **No se rehace: se afina y se le añade la capa sanitaria.**
+La base actual (verde muy oscuro + crema + verde acid de acento, display geométrico bold, eyebrow en mono) es sólida y ya tiene personalidad. **No se rehace: se afina y se le añade la capa sanitaria.**
+
+⚠️ Nota de consistencia: la versión vigente de `CLAUDE.md` §4 fija la paleta con `--acid` (`#0CC34F`, verde) como color de CTA, no `--amber`. Este documento se alinea a esa nomenclatura; si en algún sitio del código o del contenido queda "amber" o "mostaza", es un resto de una paleta anterior y hay que revisarlo contra `app/globals.css`.
 
 ### 7.1 Color
 
-**Los tokens viven en `CLAUDE.md` y en `app/globals.css`. Este archivo no los redefine.** Se usan `--ink`, `--ink-soft`, `--paper`, `--paper-warm`, `--jade`, `--amber` y `--slate` tal y como están ya definidos. Se mantiene la regla dura: **el ámbar es exclusivamente el color de "haz clic aquí"**.
+**Los tokens viven en `CLAUDE.md` y en `app/globals.css`. Este archivo no los redefine.** Se usan `--ink`, `--ink-soft`, `--paper`, `--paper-warm`, `--jade`, `--acid` y `--slate` tal y como están ya definidos. Se mantiene la regla dura: **el acid es exclusivamente el color de "haz clic aquí"**.
 
 Lo único que se añade son **dos tintas planas** para el ritmo de alternancia sanitario. Añádelas a `globals.css` y al config de Tailwind junto a las existentes:
 
@@ -252,7 +258,9 @@ Lo único que se añade son **dos tintas planas** para el ritmo de alternancia s
 
 Son fondos de sección, no colores de elemento: no se usan en texto, bordes ni iconos.
 
-**Ritmo de fondos por sección:** `paper → ink → paper → clinical → ink → paper → sky → paper → ink`. Alternancia con tintas planas, sin degradado entre secciones.
+**Ritmo de fondos por sección (diseño original):** `paper → ink → paper → clinical → ink → paper → sky → paper → ink`. Alternancia con tintas planas, sin degradado entre secciones.
+
+**Ritmo real construido**, con S2/S6/S9 fuera (ver §6): `light (S1) → dark (S3) → sky (S8) → light (S4) → clinical (S5) → dark (S10) → clinical (S7) → light (S11) → dark (S12)`. Dos secciones `clinical` seguidas de una `light` en medio siguen dando alternancia, pero si se recuperan S2/S6/S9 hay que revisar el ritmo de nuevo para no repetir tono en bloques consecutivos.
 
 **Gradientes:** solo dos, y muy sutiles. (a) un halo radial de `--jade` al 6 % detrás del hilo de conversación del hero; (b) una caída vertical casi imperceptible en las franjas `--ink`. Nada más. Un gradiente visible es lo que hace que esta página parezca hecha con una plantilla.
 
@@ -320,8 +328,8 @@ Reglas de honestidad, no negociables:
 - Nada de cuenta atrás, colores de alarma ni "estás perdiendo X€ mientras lees esto".
 - El número debe poder salir bajo. Si la calculadora solo puede dar cifras escandalosas, es una máquina de humo y este comprador la detecta.
 
-### 8.3 Modal del CTA
-Ver el `⚠️ PENDIENTE` de la sección 3. Paso 1 = URL de la clínica y nada más. Datos de contacto al final. Checkbox RGPD en el paso de contacto. Barra de progreso visible.
+### 8.3 Modal del CTA ⚠️ NO IMPLEMENTADO ASÍ — ver §3
+No hay modal: el CTA es un enlace directo a Calendly (`CalendlyButton`). El motor de formulario por pasos (paso 1 = URL de la clínica, datos de contacto al final, checkbox RGPD, barra de progreso) sí está construido, pero como página independiente en `/empezar`, no como modal, y hoy no está enlazada desde el CTA. Ver §3 para el estado y las condiciones para reengancharla.
 
 ---
 
@@ -339,11 +347,13 @@ Esta es una landing de un servicio para el sector sanitario. Las reglas siguient
 
 ## 10. Qué se conserva de la landing actual
 
-**Se conserva:** el eyebrow mono con punto · la paleta verde oscuro / crema / mostaza · el display geométrico bold · el grid 2×2 del problema · los 4 pasos numerados · el acordeón de FAQ · la franja oscura de cierre · el uso de horas concretas.
+**Se conserva:** el eyebrow mono con punto · la paleta verde oscuro / crema / acid · el display geométrico bold · el grid 2×2 del problema · los 4 pasos numerados · el acordeón de FAQ · la franja oscura de cierre · el uso de horas concretas.
 
 **Se elimina:** cualquier bloque tipo `Excelencia conversacional` con `Voice In / Orquestador / Voice Out` (habla de arquitectura interna, no le dice nada a un dentista y le añade dudas) · todo el vocabulario de "cliente/negocio/lead" · los chips de integración genéricos · el mockup de chat estático del hero, sustituido por la demo real.
 
-**Se añade:** demo interactiva · barra de credibilidad · bloque de las 6 características · sección de lo humano · calculadora · sección de entregable · separador horario.
+**Se añade (construido):** demo interactiva del hero con agente real · bloque de las 6 características · calculadora · separador horario.
+
+**Se añade (propuesto, no construido — ver §6):** barra de credibilidad (S2) · sección de lo humano (S6) · sección de entregable (S9).
 
 ---
 
@@ -358,6 +368,11 @@ Esta es una landing de un servicio para el sector sanitario. Las reglas siguient
 **Alcance de esta iteración:** copy, estilos y layout. Nada de backend, nada de integraciones, nada de envío real de formularios. El modal del CTA (8.3) se construye visualmente y su `onSubmit` deja un `console.log` con un `TODO`.
 
 Al terminar cada fase, para y resume qué has hecho y qué `TODO` has dejado abiertos.
+
+**Trabajo posterior a las 5 fases, fuera del alcance original de este documento** (este archivo solo cubre la landing en `/`, no vuelve a documentarlo en detalle, solo se deja constancia aquí):
+- El CTA se redirigió directo a Calendly (ver §3) en vez de abrir el modal previsto.
+- Se construyó `/empezar` como página de formulario independiente, sin enganchar al CTA (ver §3, §8.3).
+- Se construyó un sistema interno de prospección en frío, ajeno al copy de la landing: `/demo/[slug]` genera una demo en vivo del agente para una clínica concreta (a partir de datos scrapeados de su web, `lib/demos/scrape.ts`), pensada para enviarse como enlace personalizado a esa clínica; `/admin` gestiona esas demos y `/admin/clinicas` busca clínicas por municipio vía Google Places para encontrar a quién enviárselas. Es una herramienta de captación para el equipo, no parte de la página pública `/`.
 
 ---
 
@@ -382,9 +397,10 @@ Al terminar cada fase, para y resume qué has hecho y qué `TODO` has dejado abi
 
 ## 13. Decisiones abiertas para Matt
 
-1. Flujo real de "prueba cómo sería tu agente": qué se escanea, cuánto tarda, qué se muestra, en qué momento se piden los datos.
-2. Nombre de marca y dominio.
+1. Flujo real de "prueba cómo sería tu agente" y destino de los leads de `/empezar`: hasta que se resuelva, el CTA sigue yendo directo a Calendly (ver §3).
+2. ~~Nombre de marca y dominio.~~ Nombre decidido: `UALI` (`config/brand.ts`). El dominio sigue en placeholder (`dominio.com`) mientras no se confirme uno definitivo.
 3. Con qué software de gestión dental hay integración real.
 4. Precio y permanencia: qué se dice en la FAQ.
 5. Política de datos de paciente para la FAQ y los textos legales.
-6. Alcance y plazo exactos del entregable (S9).
+6. Alcance y plazo exactos del entregable (S9) — sección todavía sin construir, ver §6.
+7. Si se retoman o se descartan definitivamente S2, S6 y S9 (ver §6).

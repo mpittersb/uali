@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import path from 'path';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { getDemoStore } from '@/lib/demos/store';
+import type { ClinicDemo } from '@/lib/demos/types';
 
 export const runtime = 'nodejs';
 
@@ -51,31 +52,43 @@ async function getMockup(): Promise<{ buffer: Buffer; width: number; height: num
   return mockupPromise;
 }
 
+async function fetchImageBuffer(url: string): Promise<Buffer | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    return Buffer.from(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Prioriza el logotipo completo de la clínica (public/logos/[slug]-logo.png):
- * se escala manteniendo su proporción real, sin recortar a cuadrado ni
- * redondear esquinas, porque es un logo de marca, no un icono. Si esa demo
- * es anterior a esta distinción y solo tiene el icono cuadrado del avatar
- * (public/logos/[slug].png), cae a él con el tratamiento redondeado de
- * siempre para no perder la imagen.
+ * Prioriza el logotipo completo de la clínica (demo.logoUrl): se escala
+ * manteniendo su proporción real, sin recortar a cuadrado ni redondear
+ * esquinas, porque es un logo de marca, no un icono. Si esa demo es anterior
+ * a esta distinción y solo tiene el icono cuadrado del avatar (demo.avatarUrl),
+ * cae a él con el tratamiento redondeado de siempre para no perder la imagen.
  */
-async function getLocalLogoBuffer(slug: string): Promise<Buffer | null> {
-  const logoPath = path.join(process.cwd(), 'public', 'logos', `${slug}-logo.png`);
-  if (existsSync(logoPath)) {
-    return sharp(logoPath)
-      .resize(WIDE_LOGO_MAX_WIDTH, WIDE_LOGO_MAX_HEIGHT, { fit: 'inside', withoutEnlargement: true })
-      .png()
-      .toBuffer();
+async function getDemoLogoBuffer(demo: ClinicDemo | null): Promise<Buffer | null> {
+  if (demo?.logoUrl) {
+    const raw = await fetchImageBuffer(demo.logoUrl);
+    if (raw) {
+      return sharp(raw)
+        .resize(WIDE_LOGO_MAX_WIDTH, WIDE_LOGO_MAX_HEIGHT, { fit: 'inside', withoutEnlargement: true })
+        .png()
+        .toBuffer();
+    }
   }
 
-  const avatarPath = path.join(process.cwd(), 'public', 'logos', `${slug}.png`);
-  if (!existsSync(avatarPath)) return null;
+  if (!demo?.avatarUrl) return null;
+  const raw = await fetchImageBuffer(demo.avatarUrl);
+  if (!raw) return null;
 
   const roundedMask = Buffer.from(
     `<svg width="${LOGO_SIZE}" height="${LOGO_SIZE}"><rect width="${LOGO_SIZE}" height="${LOGO_SIZE}" rx="${LOGO_RADIUS}" ry="${LOGO_RADIUS}" fill="#fff"/></svg>`,
   );
 
-  return sharp(avatarPath)
+  return sharp(raw)
     .resize(LOGO_SIZE, LOGO_SIZE, { fit: 'cover' })
     .composite([{ input: roundedMask, blend: 'dest-in' }])
     .png()
@@ -134,7 +147,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
 
   const [mockup, logoBuffer, textLayerBuffer] = await Promise.all([
     getMockup(),
-    getLocalLogoBuffer(slug),
+    getDemoLogoBuffer(demo),
     renderTextLayer(nombre),
   ]);
 

@@ -16,7 +16,6 @@ La app quedará disponible en http://localhost:3000.
 Copia `.env.example` a `.env.local` y completa los valores:
 
 - `LEAD_WEBHOOK_URL`: webhook de destino para recibir leads. Es la única obligatoria.
-- `NEXT_PUBLIC_CALENDLY_URL`: URL pública de Calendly para agendar la llamada final.
 - `NEXT_PUBLIC_META_PIXEL_ID`: ID del Meta Pixel para tracking.
 - `NEXT_PUBLIC_GA4_ID`: ID de GA4 para tracking.
 

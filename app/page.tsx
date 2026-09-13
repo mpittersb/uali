@@ -68,7 +68,7 @@ export default function HomePage() {
               <div>
                 <Eyebrow tone="light">{hero.eyebrow}</Eyebrow>
                 <h1 className="mt-4 text-display-2xl text-ink">{hero.headline}</h1>
-                <p className="mt-6 max-w-lg text-body-lg text-slate">{hero.subhead}</p>
+                <p className="mt-6 max-w-lg text-body-md text-slate">{hero.subhead}</p>
                 <div className="mt-8 flex flex-col items-start gap-3">
                   <CalendlyButton label={cta.primaryLabel} source="hero" />
                 </div>

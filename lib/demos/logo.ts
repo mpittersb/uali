@@ -1,10 +1,7 @@
-import { mkdir, writeFile } from 'fs/promises';
-import path from 'path';
-import { Octokit } from '@octokit/rest';
 import sharp from 'sharp';
+import { DEMO_LOGOS_BUCKET, getSupabaseClient } from '@/lib/supabase';
 
 const LOGO_FETCH_TIMEOUT_MS = 10000;
-const LOGOS_DIR = path.join(process.cwd(), 'public', 'logos');
 
 /**
  * Descarga avatarUrl (remoto) y lo normaliza a PNG cuadrado con sharp, pensado
@@ -56,56 +53,32 @@ async function downloadAndNormalize(
   }
 }
 
-async function saveLogoLocally(fileName: string, pngBuffer: Buffer): Promise<void> {
-  await mkdir(LOGOS_DIR, { recursive: true });
-  await writeFile(path.join(LOGOS_DIR, fileName), pngBuffer);
+/** Sube el PNG al bucket público de Supabase Storage y devuelve su URL pública. */
+async function saveLogoFile(fileName: string, pngBuffer: Buffer): Promise<string> {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.storage
+    .from(DEMO_LOGOS_BUCKET)
+    .upload(fileName, pngBuffer, { contentType: 'image/png', upsert: true });
+  if (error) throw error;
+
+  return supabase.storage.from(DEMO_LOGOS_BUCKET).getPublicUrl(fileName).data.publicUrl;
 }
 
-/**
- * Persiste un PNG normalizado en public/logos/[fileName], replicando el
- * patrón local-write / commit-a-GitHub de saveDemo (store.json.ts): el
- * filesystem de producción no es persistente, así que sin credenciales de
- * GitHub el logo desaparecería en cuanto termine la invocación serverless.
- */
-async function saveLogoFile(fileName: string, pngBuffer: Buffer): Promise<void> {
-  const token = process.env.GITHUB_TOKEN;
-  const repo = process.env.GITHUB_REPO;
-  if (!token || !repo) {
-    return saveLogoLocally(fileName, pngBuffer);
-  }
-
-  const [owner, repoName] = repo.split('/');
-  const branch = process.env.GITHUB_BRANCH ?? 'main';
-  const filePath = `public/logos/${fileName}`;
-  const octokit = new Octokit({ auth: token });
-
-  let existingSha: string | undefined;
-  try {
-    const existing = await octokit.repos.getContent({ owner, repo: repoName, path: filePath, ref: branch });
-    if (!Array.isArray(existing.data) && existing.data.type === 'file') {
-      existingSha = existing.data.sha;
-    }
-  } catch {
-    // El archivo no existe todavía: se crea sin sha.
-  }
-
-  await octokit.repos.createOrUpdateFileContents({
-    owner,
-    repo: repoName,
-    path: filePath,
-    branch,
-    message: `Añade logo: ${fileName}`,
-    content: pngBuffer.toString('base64'),
-    sha: existingSha,
-  });
-}
-
-/** Avatar cuadrado de la clínica (conversación de demo): public/logos/[slug].png */
-export async function saveClinicAvatar(slug: string, pngBuffer: Buffer): Promise<void> {
+/** Avatar cuadrado de la clínica (conversación de demo): bucket logos/[slug].png */
+export async function saveClinicAvatar(slug: string, pngBuffer: Buffer): Promise<string> {
   return saveLogoFile(`${slug}.png`, pngBuffer);
 }
 
-/** Logotipo completo de la clínica (Open Graph): public/logos/[slug]-logo.png */
-export async function saveClinicLogo(slug: string, pngBuffer: Buffer): Promise<void> {
+/** Logotipo completo de la clínica (Open Graph): bucket logos/[slug]-logo.png */
+export async function saveClinicLogo(slug: string, pngBuffer: Buffer): Promise<string> {
   return saveLogoFile(`${slug}-logo.png`, pngBuffer);
+}
+
+/** Borra avatar y logo de una demo del bucket. Best-effort: nunca lanza. */
+export async function deleteClinicImages(slug: string): Promise<void> {
+  try {
+    await getSupabaseClient().storage.from(DEMO_LOGOS_BUCKET).remove([`${slug}.png`, `${slug}-logo.png`]);
+  } catch (error) {
+    console.error('No se pudieron borrar las imágenes de la demo', error);
+  }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
+  deleteClinicImages,
   downloadAndNormalizeAvatar,
   downloadAndNormalizeLogo,
   saveClinicAvatar,
@@ -47,8 +48,7 @@ async function createDemoForUrl(
     try {
       const png = await downloadAndNormalizeAvatar(scraped.avatarUrl);
       if (png) {
-        await saveClinicAvatar(slug, png);
-        localAvatarUrl = `/logos/${slug}.png`;
+        localAvatarUrl = await saveClinicAvatar(slug, png);
       }
     } catch (error) {
       console.error('No se pudo guardar el avatar local', error);
@@ -60,8 +60,7 @@ async function createDemoForUrl(
     try {
       const png = await downloadAndNormalizeLogo(scraped.logoUrl);
       if (png) {
-        await saveClinicLogo(slug, png);
-        localLogoUrl = `/logos/${slug}-logo.png`;
+        localLogoUrl = await saveClinicLogo(slug, png);
       }
     } catch (error) {
       console.error('No se pudo guardar el logo (Open Graph)', error);
@@ -116,7 +115,16 @@ export async function GET() {
 
 const patchDemoSchema = z.object({
   slug: z.string().trim().min(1),
-  action: z.enum(['delete-avatar', 'delete-logo', 'copy-logo-to-avatar', 'copy-avatar-to-logo']),
+  action: z.enum([
+    'delete-avatar',
+    'delete-logo',
+    'copy-logo-to-avatar',
+    'copy-avatar-to-logo',
+    'rename',
+    'set-municipio',
+  ]),
+  nombre: z.string().trim().min(1).optional(),
+  municipio: z.string().trim().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -126,13 +134,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Petición inválida' }, { status: 400 });
   }
 
-  const { slug, action } = parsed.data;
+  const { slug, action, nombre, municipio } = parsed.data;
   const demo = await getDemoStore().get(slug);
   if (!demo) {
     return NextResponse.json({ error: 'Demo no encontrada' }, { status: 404 });
   }
-
-  const origin = new URL(request.url).origin;
 
   if (action === 'delete-avatar') {
     demo.avatarUrl = undefined;
@@ -140,18 +146,37 @@ export async function PATCH(request: Request) {
     demo.logoUrl = undefined;
   } else if (action === 'copy-logo-to-avatar') {
     if (!demo.logoUrl) return NextResponse.json({ error: 'No hay logo que copiar' }, { status: 400 });
-    const png = await downloadAndNormalizeAvatar(`${origin}${demo.logoUrl}`);
+    const png = await downloadAndNormalizeAvatar(demo.logoUrl);
     if (!png) return NextResponse.json({ error: 'No se pudo procesar el logo' }, { status: 500 });
-    await saveClinicAvatar(slug, png);
-    demo.avatarUrl = `/logos/${slug}.png`;
+    demo.avatarUrl = await saveClinicAvatar(slug, png);
   } else if (action === 'copy-avatar-to-logo') {
     if (!demo.avatarUrl) return NextResponse.json({ error: 'No hay avatar que copiar' }, { status: 400 });
-    const png = await downloadAndNormalizeLogo(`${origin}${demo.avatarUrl}`);
+    const png = await downloadAndNormalizeLogo(demo.avatarUrl);
     if (!png) return NextResponse.json({ error: 'No se pudo procesar el avatar' }, { status: 500 });
-    await saveClinicLogo(slug, png);
-    demo.logoUrl = `/logos/${slug}-logo.png`;
+    demo.logoUrl = await saveClinicLogo(slug, png);
+  } else if (action === 'rename') {
+    if (!nombre) return NextResponse.json({ error: 'Falta el nombre' }, { status: 400 });
+    demo.nombre = nombre;
+  } else if (action === 'set-municipio') {
+    demo.municipio = municipio || undefined;
   }
 
   await getDemoStore().save(demo);
   return NextResponse.json({ demo });
+}
+
+const deleteDemoSchema = z.object({ slug: z.string().trim().min(1) });
+
+export async function DELETE(request: Request) {
+  const body = await request.json();
+  const parsed = deleteDemoSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Petición inválida' }, { status: 400 });
+  }
+
+  const { slug } = parsed.data;
+  await getDemoStore().remove(slug);
+  await deleteClinicImages(slug);
+
+  return NextResponse.json({ ok: true });
 }

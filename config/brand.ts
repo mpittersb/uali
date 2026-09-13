@@ -4,6 +4,5 @@ export const brand = {
   demoDomain: 'demo.dominio.com',
   email: 'hola@uali.digital',
   whatsapp: '+34600000000',
-  calendlyUrl:
-    process.env.NEXT_PUBLIC_CALENDLY_URL ?? 'https://calendly.com/digitaluali/agente-whatsapp',
+  calendlyUrl: 'https://calendly.com/digitaluali/agente-whatsapp',
 } as const;
