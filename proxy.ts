@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { brand } from '@/config/brand';
 
 function checkBasicAuth(request: NextRequest): boolean {
   const user = process.env.ADMIN_BASIC_USER;
@@ -30,22 +29,10 @@ function withSectionHeader(request: NextRequest, section: 'demo' | 'admin' | 'si
 }
 
 export function proxy(request: NextRequest) {
-  const host = request.headers.get('host') ?? '';
   const { pathname } = request.nextUrl;
 
-  // demo.dominio.com/<slug> → /demo/<slug>, sin cambiar la URL visible.
-  if (host === brand.demoDomain) {
-    const headers = withSectionHeader(request, 'demo');
-    if (pathname === '/' || pathname === '') {
-      return NextResponse.next({ request: { headers } });
-    }
-    const url = request.nextUrl.clone();
-    url.pathname = `/demo${pathname}`;
-    return NextResponse.rewrite(url, { request: { headers } });
-  }
-
-  // Acceso directo a /demo/<slug> (sin pasar por el subdominio de demos,
-  // p. ej. en local o en un preview de Vercel): misma sección "demo" limpia.
+  // Demos en /demo/<slug>: misma sección "demo" limpia (sin chrome de
+  // marketing ni banner de cookies, ver app/layout.tsx).
   if (pathname.startsWith('/demo')) {
     return NextResponse.next({ request: { headers: withSectionHeader(request, 'demo') } });
   }
