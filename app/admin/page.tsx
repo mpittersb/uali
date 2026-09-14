@@ -5,12 +5,16 @@ import { Check, X } from 'lucide-react';
 import { brand } from '@/config/brand';
 import type { ClinicDemo } from '@/lib/demos/types';
 
+// Sin emoji a propósito: tanto un emoji fuera del BMP (👇) como uno dentro del BMP con
+// selector de variación (⬇️) llegan corrompidos como carácter desconocido al traspasar el
+// texto precargado a la app de WhatsApp (protocolo whatsapp://). El texto plano sin acentos
+// especiales de encoding no tiene ese problema, así que se prescinde del emoji aquí.
 function saludoMsg(nombreClinica: string): string {
-  return `Hola. Soy Matías de Uali Digital. He creado un agente de WhatsApp para ${nombreClinica} que agenda citas solo. Aquí os dejo la demostración 👇`;
+  return `Hola. Soy Matías de Uali Digital. He creado un agente de WhatsApp para ${nombreClinica} que agenda citas solo. Aquí os dejo la demostración:`;
 }
 
 function seguimientoMsg(nombreClinica: string): string {
-  return `¿Qué tal la demo 👆? ¿Os encaja? Hablemos 15 minutos y definimos los pasos para montarlo en ${nombreClinica}.`;
+  return `¿Qué tal la demo? ¿Os encaja? Hablemos 15 minutos y definimos los pasos para montarlo en ${nombreClinica}.`;
 }
 
 type DemoResult =
@@ -130,12 +134,19 @@ export default function AdminDemosPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slug, action, ...extra }),
       });
-      const data = (await response.json()) as { demo: ClinicDemo } | { error: string };
-      if (response.ok && 'demo' in data) {
+      const text = await response.text();
+      let data: { demo: ClinicDemo } | { error: string } | null = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        // Respuesta no-JSON (p. ej. un 500 sin cuerpo tras un fallo de red con
+        // Supabase): se trata como fallo de la acción en vez de romper la página.
+      }
+      if (response.ok && data && 'demo' in data) {
         setDemos((prev) => prev.map((item) => (item.slug === slug ? data.demo : item)));
         setImgVersion((prev) => ({ ...prev, [slug]: (prev[slug] ?? 0) + 1 }));
       }
-      return response.ok && 'demo' in data;
+      return response.ok && data !== null && 'demo' in data;
     } finally {
       setActionBusy(null);
     }
@@ -363,7 +374,7 @@ export default function AdminDemosPage() {
                       </td>
                       <td className="px-3 py-3 align-top">
                         <div className="flex flex-col items-start gap-1.5">
-                          <ContactWhatsappButton demo={demo} />
+                          <ContactWhatsappButton demo={demo} busy={actionBusy} onAction={handleDemoAction} />
                           <button
                             type="button"
                             onClick={() => setDetailsSlug(demo.slug)}
@@ -409,38 +420,38 @@ export default function AdminDemosPage() {
         <DetailsModal
           demo={demos.find((item) => item.slug === detailsSlug) ?? null}
           onClose={() => setDetailsSlug(null)}
+          onAction={handleDemoAction}
         />
       )}
     </main>
   );
 }
 
-function ContactWhatsappButton({ demo }: { demo: ClinicDemo }) {
+function ContactWhatsappButton({
+  demo,
+  busy,
+  onAction,
+}: {
+  demo: ClinicDemo;
+  busy: string | null;
+  onAction: ImageAction;
+}) {
   const [justContacted, setJustContacted] = useState(false);
-  const [contacted, setContacted] = useState(() => {
-    try {
-      return localStorage.getItem(interaction1StorageKey(demo.slug)) === '1';
-    } catch {
-      return false;
-    }
-  });
   const demoUrl = `https://${brand.domain}/demo/${demo.slug}`;
   const waHref = whatsappHref(demo.whatsapp, saludoMsg(demo.nombre));
+  const isBusy = busy === `${demo.slug}:mark-contacted`;
 
   async function handleClick() {
     if (!waHref) return;
-    window.open(waHref, '_blank', 'noopener');
+    // El portapapeles exige que el documento tenga el foco: hay que copiar
+    // ANTES de abrir la ventana de WhatsApp, que se lo roba.
     try {
       await navigator.clipboard.writeText(demoUrl);
     } catch {
       // El portapapeles puede fallar (permisos, contexto no seguro): no bloquea el flujo.
     }
-    try {
-      localStorage.setItem(interaction1StorageKey(demo.slug), '1');
-    } catch {
-      // localStorage puede no estar disponible; el check simplemente no persiste.
-    }
-    setContacted(true);
+    window.open(waHref, '_blank', 'noopener');
+    if (!demo.contactedAt) onAction(demo.slug, 'mark-contacted');
     setJustContacted(true);
     setTimeout(() => setJustContacted(false), 1500);
   }
@@ -450,13 +461,13 @@ function ContactWhatsappButton({ demo }: { demo: ClinicDemo }) {
       <button
         type="button"
         onClick={handleClick}
-        disabled={!waHref}
+        disabled={!waHref || isBusy}
         title={waHref ? undefined : 'Esta clínica no tiene un número de WhatsApp guardado'}
         className="rounded-full bg-jade px-3 py-1.5 text-body-xs font-medium text-paper-warm disabled:opacity-40"
       >
         {justContacted ? 'Abierto y link copiado' : 'Contactar WhatsApp'}
       </button>
-      {contacted && !justContacted && (
+      {demo.contactedAt && !justContacted && (
         <Check size={16} strokeWidth={2} className="shrink-0 text-jade" aria-label="Clínica contactada" />
       )}
     </div>
@@ -489,22 +500,18 @@ function CopyRow({ value, onCopied }: { value: string; onCopied?: () => void }) 
   );
 }
 
-function interaction1StorageKey(slug: string): string {
-  return `uali:interaccion1-enviada:${slug}`;
-}
-
-function DetailsModal({ demo, onClose }: { demo: ClinicDemo | null; onClose: () => void }) {
+function DetailsModal({
+  demo,
+  onClose,
+  onAction,
+}: {
+  demo: ClinicDemo | null;
+  onClose: () => void;
+  onAction: ImageAction;
+}) {
   const [msgCopied, setMsgCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [storedSent] = useState(() => {
-    if (!demo) return false;
-    try {
-      return localStorage.getItem(interaction1StorageKey(demo.slug)) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const sent = storedSent || (msgCopied && linkCopied);
+  const sent = Boolean(demo?.contactedAt) || (msgCopied && linkCopied);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -515,14 +522,9 @@ function DetailsModal({ demo, onClose }: { demo: ClinicDemo | null; onClose: () 
   }, [onClose]);
 
   useEffect(() => {
-    if (!demo || !sent) return;
-    try {
-      localStorage.setItem(interaction1StorageKey(demo.slug), '1');
-    } catch {
-      // localStorage puede no estar disponible (privado, bloqueado): el check
-      // simplemente no persiste, pero no rompe la funcionalidad.
-    }
-  }, [demo, sent]);
+    if (!demo || demo.contactedAt || !(msgCopied && linkCopied)) return;
+    onAction(demo.slug, 'mark-contacted');
+  }, [demo, msgCopied, linkCopied, onAction]);
 
   if (!demo) return null;
 

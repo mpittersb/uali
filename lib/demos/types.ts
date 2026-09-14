@@ -14,6 +14,8 @@ export type ClinicDemo = {
   whatsapp?: string;
   email?: string;
   createdAt: string;
+  /** Fecha en la que se marcó la clínica como contactada, o undefined si no se ha contactado. */
+  contactedAt?: string;
 };
 
 /**

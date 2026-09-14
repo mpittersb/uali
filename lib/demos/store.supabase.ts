@@ -15,6 +15,7 @@ type DemoRow = {
   whatsapp: string | null;
   email: string | null;
   created_at: string;
+  contacted_at: string | null;
 };
 
 function rowToDemo(row: DemoRow): ClinicDemo {
@@ -29,6 +30,7 @@ function rowToDemo(row: DemoRow): ClinicDemo {
     whatsapp: row.whatsapp ?? undefined,
     email: row.email ?? undefined,
     createdAt: row.created_at,
+    contactedAt: row.contacted_at ?? undefined,
   };
 }
 
@@ -44,6 +46,7 @@ function demoToRow(demo: ClinicDemo): DemoRow {
     whatsapp: demo.whatsapp ?? null,
     email: demo.email ?? null,
     created_at: demo.createdAt,
+    contacted_at: demo.contactedAt ?? null,
   };
 }
 

@@ -11,8 +11,13 @@ create table if not exists demos (
   telefono text,
   whatsapp text,
   email text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  contacted_at timestamptz
 );
+
+-- Añade la columna si la tabla ya existía de una ejecución anterior de este
+-- script (antes de que "clínica contactada" se guardara en base de datos).
+alter table demos add column if not exists contacted_at timestamptz;
 
 -- RLS activado sin políticas: solo la service role key (que la salta) puede
 -- leer o escribir. Ni el navegador ni un cliente anon tienen acceso.

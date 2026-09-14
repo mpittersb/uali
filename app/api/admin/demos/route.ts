@@ -153,6 +153,8 @@ const patchDemoSchema = z.object({
     'copy-avatar-to-logo',
     'rename',
     'set-municipio',
+    'mark-contacted',
+    'unmark-contacted',
   ]),
   nombre: z.string().trim().min(1).optional(),
   municipio: z.string().trim().optional(),
@@ -190,6 +192,10 @@ export async function PATCH(request: Request) {
     demo.nombre = toClinicNameCase(nombre);
   } else if (action === 'set-municipio') {
     demo.municipio = municipio || undefined;
+  } else if (action === 'mark-contacted') {
+    demo.contactedAt = demo.contactedAt ?? new Date().toISOString();
+  } else if (action === 'unmark-contacted') {
+    demo.contactedAt = undefined;
   }
 
   await getDemoStore().save(demo);
