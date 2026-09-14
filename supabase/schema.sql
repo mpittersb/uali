@@ -21,3 +21,4 @@ alter table demos enable row level security;
 -- El bucket "logos" se crea desde Storage > New bucket en el dashboard,
 -- marcado como público (los avatares y logos se sirven directamente por URL
 -- en la conversación de demo y en la imagen Open Graph).
+

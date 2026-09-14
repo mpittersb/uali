@@ -101,6 +101,7 @@ export default function ClinicasPage() {
   const [results, setResults] = useState<ClinicResult[]>([]);
   const [demoUrls, setDemoUrls] = useState<Set<string>>(new Set());
   const [rowStatus, setRowStatus] = useState<Record<string, RowStatus>>({});
+  const [rowError, setRowError] = useState<Record<string, string>>({});
   const [bulkStatus, setBulkStatus] = useState<'idle' | 'loading'>('idle');
   const [bulkSummary, setBulkSummary] = useState<string | null>(null);
 
@@ -199,23 +200,36 @@ export default function ClinicasPage() {
 
   async function generateDemo(result: ClinicResult) {
     if (!result.web) return;
-    setRowStatus((prev) => ({ ...prev, [result.web!]: 'loading' }));
+    const web = result.web;
+    setRowStatus((prev) => ({ ...prev, [web]: 'loading' }));
+    setRowError((prev) => {
+      const next = { ...prev };
+      delete next[web];
+      return next;
+    });
 
     try {
       const response = await fetch('/api/admin/demos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: [{ url: result.web, telefono: result.telefono ?? undefined, municipio: result.municipio || undefined }],
+          items: [{ url: web, telefono: result.telefono ?? undefined, municipio: result.municipio || undefined }],
         }),
       });
       const data = (await response.json()) as CreateDemosResponse;
-      const ok = response.ok && 'results' in data && data.results[0] && 'demo' in data.results[0];
+      const item = 'results' in data ? data.results[0] : undefined;
+      const ok = response.ok && item !== undefined && 'demo' in item;
 
-      setRowStatus((prev) => ({ ...prev, [result.web!]: ok ? 'idle' : 'error' }));
-      if (ok) setDemoUrls((prev) => new Set(prev).add(result.web!));
-    } catch {
-      setRowStatus((prev) => ({ ...prev, [result.web!]: 'error' }));
+      setRowStatus((prev) => ({ ...prev, [web]: ok ? 'idle' : 'error' }));
+      if (ok) {
+        setDemoUrls((prev) => new Set(prev).add(web));
+      } else {
+        const message = item && 'error' in item ? item.error : 'error' in data ? data.error : 'Error desconocido';
+        setRowError((prev) => ({ ...prev, [web]: message }));
+      }
+    } catch (error) {
+      setRowStatus((prev) => ({ ...prev, [web]: 'error' }));
+      setRowError((prev) => ({ ...prev, [web]: error instanceof Error ? error.message : 'Error de red' }));
     }
   }
 
@@ -234,6 +248,11 @@ export default function ClinicasPage() {
       for (const result of pending) next[result.web!] = 'loading';
       return next;
     });
+    setRowError((prev) => {
+      const next = { ...prev };
+      for (const result of pending) delete next[result.web!];
+      return next;
+    });
 
     try {
       const response = await fetch('/api/admin/demos', {
@@ -250,9 +269,15 @@ export default function ClinicasPage() {
       const data = (await response.json()) as CreateDemosResponse;
 
       if (!response.ok || 'error' in data) {
+        const message = 'error' in data ? data.error : `La petición falló (HTTP ${response.status}).`;
         setRowStatus((prev) => {
           const next = { ...prev };
           for (const result of pending) next[result.web!] = 'error';
+          return next;
+        });
+        setRowError((prev) => {
+          const next = { ...prev };
+          for (const result of pending) next[result.web!] = message;
           return next;
         });
         setBulkSummary('No se pudieron generar las demos.');
@@ -268,16 +293,30 @@ export default function ClinicasPage() {
         }
         return next;
       });
+      setRowError((prev) => {
+        const next = { ...prev };
+        for (const item of data.results) {
+          if ('error' in item) next[item.url] = item.error;
+          else delete next[item.url];
+        }
+        return next;
+      });
       setDemoUrls((prev) => {
         const next = new Set(prev);
         for (const item of data.results) if ('demo' in item) next.add(item.url);
         return next;
       });
       setBulkSummary(`${okCount} demos generadas, ${data.results.length - okCount} con error, ${skipped} saltadas.`);
-    } catch {
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error de red';
       setRowStatus((prev) => {
         const next = { ...prev };
         for (const result of pending) next[result.web!] = 'error';
+        return next;
+      });
+      setRowError((prev) => {
+        const next = { ...prev };
+        for (const result of pending) next[result.web!] = message;
         return next;
       });
       setBulkSummary('No se pudieron generar las demos.');
@@ -409,21 +448,28 @@ export default function ClinicasPage() {
                         )}
                       </td>
                       <td className="break-words px-4 py-3 align-top">
-                        <button
-                          type="button"
-                          onClick={() => generateDemo(result)}
-                          disabled={!result.web || status === 'loading'}
-                          title={result.web ? undefined : 'Esta clínica no tiene web, no se puede generar demo'}
-                          className="rounded-full border border-ink/10 px-3 py-1.5 text-body-sm text-ink disabled:opacity-50"
-                        >
-                          {status === 'loading'
-                            ? 'Generando…'
-                            : status === 'error'
-                              ? 'Reintentar'
-                              : hasDemo
-                                ? 'Regenerar demo'
-                                : 'Generar demo'}
-                        </button>
+                        <div className="flex flex-col items-start gap-1">
+                          <button
+                            type="button"
+                            onClick={() => generateDemo(result)}
+                            disabled={!result.web || status === 'loading'}
+                            title={result.web ? undefined : 'Esta clínica no tiene web, no se puede generar demo'}
+                            className="rounded-full border border-ink/10 px-3 py-1.5 text-body-sm text-ink disabled:opacity-50"
+                          >
+                            {status === 'loading'
+                              ? 'Generando…'
+                              : status === 'error'
+                                ? 'Reintentar'
+                                : hasDemo
+                                  ? 'Regenerar demo'
+                                  : 'Generar demo'}
+                          </button>
+                          {status === 'error' && result.web && rowError[result.web] && (
+                            <p className="max-w-[220px] text-body-xs text-red-600" title={rowError[result.web]}>
+                              {rowError[result.web]}
+                            </p>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

@@ -40,49 +40,55 @@ async function createDemoForUrl(
     return { url, error: message };
   }
 
-  const existing = (await getDemoStore().list()).find((item) => item.sourceUrl === url);
-  const slug = existing ? existing.slug : await generateUniqueSlug(scraped.nombre);
+  try {
+    const existing = (await getDemoStore().list()).find((item) => item.sourceUrl === url);
+    const slug = existing ? existing.slug : await generateUniqueSlug(scraped.nombre);
 
-  let localAvatarUrl: string | undefined;
-  if (scraped.avatarUrl) {
-    try {
-      const png = await downloadAndNormalizeAvatar(scraped.avatarUrl);
-      if (png) {
-        localAvatarUrl = await saveClinicAvatar(slug, png);
+    let localAvatarUrl: string | undefined;
+    if (scraped.avatarUrl) {
+      try {
+        const png = await downloadAndNormalizeAvatar(scraped.avatarUrl);
+        if (png) {
+          localAvatarUrl = await saveClinicAvatar(slug, png);
+        }
+      } catch (error) {
+        console.error('No se pudo guardar el avatar local', error);
       }
-    } catch (error) {
-      console.error('No se pudo guardar el avatar local', error);
     }
-  }
 
-  let localLogoUrl: string | undefined;
-  if (scraped.logoUrl) {
-    try {
-      const png = await downloadAndNormalizeLogo(scraped.logoUrl);
-      if (png) {
-        localLogoUrl = await saveClinicLogo(slug, png);
+    let localLogoUrl: string | undefined;
+    if (scraped.logoUrl) {
+      try {
+        const png = await downloadAndNormalizeLogo(scraped.logoUrl);
+        if (png) {
+          localLogoUrl = await saveClinicLogo(slug, png);
+        }
+      } catch (error) {
+        console.error('No se pudo guardar el logo (Open Graph)', error);
       }
-    } catch (error) {
-      console.error('No se pudo guardar el logo (Open Graph)', error);
     }
+
+    const demo: ClinicDemo = {
+      slug,
+      sourceUrl: url,
+      nombre: scraped.nombre,
+      municipio: municipio ?? existing?.municipio,
+      avatarUrl: localAvatarUrl,
+      logoUrl: localLogoUrl,
+      telefono: telefono ?? existing?.telefono,
+      whatsapp: scraped.whatsapp ?? existing?.whatsapp,
+      email: scraped.email ?? existing?.email,
+      createdAt: existing ? existing.createdAt : new Date().toISOString(),
+    };
+
+    await getDemoStore().save(demo);
+
+    return { url, demo, demoUrl: `${origin}/demo/${demo.slug}` };
+  } catch (error) {
+    console.error('No se pudo guardar la demo', error);
+    const message = error instanceof Error ? error.message : 'Fallo al guardar la demo';
+    return { url, error: message };
   }
-
-  const demo: ClinicDemo = {
-    slug,
-    sourceUrl: url,
-    nombre: scraped.nombre,
-    municipio: municipio ?? existing?.municipio,
-    avatarUrl: localAvatarUrl,
-    logoUrl: localLogoUrl,
-    telefono: telefono ?? existing?.telefono,
-    whatsapp: scraped.whatsapp ?? existing?.whatsapp,
-    email: scraped.email ?? existing?.email,
-    createdAt: existing ? existing.createdAt : new Date().toISOString(),
-  };
-
-  await getDemoStore().save(demo);
-
-  return { url, demo, demoUrl: `${origin}/demo/${demo.slug}` };
 }
 
 export async function POST(request: Request) {
@@ -102,7 +108,20 @@ export async function POST(request: Request) {
 
   const results: DemoResult[] = [];
   for (const [url, { telefono, municipio }] of Array.from(uniqueItems)) {
-    results.push(await createDemoForUrl(url, telefono, municipio, origin));
+    let result = await createDemoForUrl(url, telefono, municipio, origin);
+
+    // El guardado en Supabase puede fallar por un corte de red al leer la
+    // respuesta aunque la escritura ya se haya confirmado en la base de
+    // datos. Antes de reportar un error de verdad, comprobamos si la demo
+    // quedó guardada pese a todo.
+    if ('error' in result) {
+      const saved = (await getDemoStore().list()).find((item) => item.sourceUrl === url);
+      if (saved) {
+        result = { url, demo: saved, demoUrl: `${origin}/demo/${saved.slug}` };
+      }
+    }
+
+    results.push(result);
   }
 
   return NextResponse.json({ results });

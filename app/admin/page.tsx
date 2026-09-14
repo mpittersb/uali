@@ -1,7 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Check, X } from 'lucide-react';
+import { brand } from '@/config/brand';
 import type { ClinicDemo } from '@/lib/demos/types';
+
+function saludoMsg(nombreClinica: string): string {
+  return `Hola. Soy Matías de Uali Digital. He creado un agente de WhatsApp para ${nombreClinica} que agenda citas solo. Aquí os dejo la demostración 👇`;
+}
+
+function seguimientoMsg(nombreClinica: string): string {
+  return `¿Qué tal la demo 👆? Si os encaja, lo dejamos todo montado en 7 días. Hablemos 10 minutos y definimos los pasos para montarlo en ${nombreClinica}.`;
+}
 
 type DemoResult = { url: string; demo: ClinicDemo; demoUrl: string } | { url: string; error: string };
 type CreateDemosResponse = { results: DemoResult[] } | { error: string };
@@ -40,6 +50,17 @@ function sortDemos(demos: ClinicDemo[], rules: SortRule[]): ClinicDemo[] {
   return demos.slice().sort((a, b) => compareBySortRules(a, b, effectiveRules));
 }
 
+function whatsappHref(rawWhatsapp: string | undefined, prefilledText?: string): string | null {
+  if (!rawWhatsapp) return null;
+  const first = rawWhatsapp.split(',')[0]?.trim() ?? '';
+  let digits = first.replace(/[^\d]/g, '');
+  if (digits.startsWith('0034')) digits = digits.slice(2);
+  if (digits.length === 9) digits = `34${digits}`;
+  if (!digits) return null;
+  const text = prefilledText ? `?text=${encodeURIComponent(prefilledText)}` : '';
+  return `https://wa.me/${digits}${text}`;
+}
+
 function parseUrls(input: string): string[] {
   const urls = input
     .split(',')
@@ -60,6 +81,7 @@ export default function AdminDemosPage() {
   const [regenerating, setRegenerating] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [sortRules, setSortRules] = useState<SortRule[]>(DEFAULT_SORT_RULES);
+  const [detailsSlug, setDetailsSlug] = useState<string | null>(null);
 
   async function fetchDemos(): Promise<ClinicDemo[]> {
     const response = await fetch('/api/admin/demos');
@@ -334,11 +356,18 @@ export default function AdminDemosPage() {
                       </td>
                       <td className="px-3 py-3 align-top">
                         <div className="flex flex-col items-start gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setDetailsSlug(demo.slug)}
+                            className="font-medium text-jade underline"
+                          >
+                            Ver detalles
+                          </button>
                           <a
                             href={`/demo/${demo.slug}`}
                             target="_blank"
                             rel="noopener"
-                            className="font-medium text-jade underline"
+                            className="text-slate underline decoration-dotted hover:text-jade"
                           >
                             Ver
                           </a>
@@ -367,7 +396,143 @@ export default function AdminDemosPage() {
           </div>
         )}
       </div>
+
+      {detailsSlug && (
+        <DetailsModal
+          demo={demos.find((item) => item.slug === detailsSlug) ?? null}
+          onClose={() => setDetailsSlug(null)}
+        />
+      )}
     </main>
+  );
+}
+
+function CopyRow({ value, onCopied }: { value: string; onCopied?: () => void }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    if (!value) return;
+    await navigator.clipboard.writeText(value);
+    setCopied(true);
+    onCopied?.();
+    setTimeout(() => setCopied(false), 1500);
+  }
+
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-2xl border border-ink/10 bg-paper p-4">
+      <p className="whitespace-pre-wrap text-body-sm text-ink">{value}</p>
+      <button
+        type="button"
+        onClick={handleCopy}
+        disabled={!value}
+        className="shrink-0 rounded-full border border-jade/30 px-4 py-1.5 text-body-xs font-medium text-jade transition-colors hover:bg-jade/5 disabled:opacity-40"
+      >
+        {copied ? 'Copiado' : 'Copiar'}
+      </button>
+    </div>
+  );
+}
+
+function interaction1StorageKey(slug: string): string {
+  return `uali:interaccion1-enviada:${slug}`;
+}
+
+function DetailsModal({ demo, onClose }: { demo: ClinicDemo | null; onClose: () => void }) {
+  const [waOpened, setWaOpened] = useState(false);
+  const [msgCopied, setMsgCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [storedSent] = useState(() => {
+    if (!demo) return false;
+    try {
+      return localStorage.getItem(interaction1StorageKey(demo.slug)) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const sent = storedSent || ((waOpened || msgCopied) && linkCopied);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!demo || !sent) return;
+    try {
+      localStorage.setItem(interaction1StorageKey(demo.slug), '1');
+    } catch {
+      // localStorage puede no estar disponible (privado, bloqueado): el check
+      // simplemente no persiste, pero no rompe la funcionalidad.
+    }
+  }, [demo, sent]);
+
+  if (!demo) return null;
+
+  const demoUrl = `https://${brand.domain}/demo/${demo.slug}`;
+  const saludo = saludoMsg(demo.nombre);
+  const seguimiento = seguimientoMsg(demo.nombre);
+  const waHref = whatsappHref(demo.whatsapp, saludo);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="flex w-full max-w-lg flex-col gap-5 rounded-2xl border border-ink/10 bg-paper-warm p-6"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="text-body-md font-medium text-ink">{demo.nombre}</h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="text-slate hover:text-ink">
+            <X size={20} strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <p className="text-body-md font-medium text-jade">WhatsApp</p>
+          {waHref ? (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener"
+              onClick={() => setWaOpened(true)}
+              className="flex items-center justify-center rounded-full bg-jade px-5 py-3 text-center text-body-sm font-medium text-paper-warm"
+            >
+              Abrir chat de WhatsApp
+            </a>
+          ) : (
+            <p className="text-body-xs text-slate">Esta clínica no tiene un número de WhatsApp guardado.</p>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <p className="text-body-xs font-medium text-jade">Mensaje</p>
+          <CopyRow value={saludo} onCopied={() => setMsgCopied(true)} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <p className="text-body-xs font-medium text-jade">Link a la demo</p>
+          <CopyRow value={demoUrl} onCopied={() => setLinkCopied(true)} />
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-ink/10 pt-5">
+          <p className="text-body-md font-medium text-jade">Segunda interacción</p>
+          <CopyRow value={seguimiento} />
+          <CopyRow value={brand.calendlyUrl} />
+        </div>
+
+        {sent && (
+          <div className="flex items-center gap-2 text-body-sm font-medium text-jade">
+            <Check size={18} strokeWidth={1.5} />
+            Interacción 1 enviada
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
