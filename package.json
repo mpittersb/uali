@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "migrate:demos": "node --env-file=.env.local --import tsx scripts/migrate-demos-to-supabase.ts"
+    "migrate:demos": "node --env-file=.env.local --import tsx scripts/migrate-demos-to-supabase.ts",
+    "titlecase:demos": "node --env-file=.env.local --import tsx scripts/titlecase-clinic-names.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.124.0",

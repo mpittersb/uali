@@ -15,3 +15,13 @@ export type ClinicDemo = {
   email?: string;
   createdAt: string;
 };
+
+/**
+ * Una demo está completa cuando tiene todo lo que se intenta extraer de la
+ * web de la clínica. Si algo falta —la web no respondió, no tenía WhatsApp
+ * visible, no se encontró logo…— se considera incompleta, aunque la fila ya
+ * exista en la tabla `demos`. No es un error: la demo se generó igual.
+ */
+export function isDemoComplete(demo: Pick<ClinicDemo, 'avatarUrl' | 'logoUrl' | 'whatsapp' | 'email'>): boolean {
+  return Boolean(demo.avatarUrl && demo.logoUrl && demo.whatsapp && demo.email);
+}

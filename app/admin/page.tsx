@@ -10,10 +10,12 @@ function saludoMsg(nombreClinica: string): string {
 }
 
 function seguimientoMsg(nombreClinica: string): string {
-  return `¿Qué tal la demo 👆? Si os encaja, lo dejamos todo montado en 7 días. Hablemos 10 minutos y definimos los pasos para montarlo en ${nombreClinica}.`;
+  return `¿Qué tal la demo 👆? ¿Os encaja? Hablemos 15 minutos y definimos los pasos para montarlo en ${nombreClinica}.`;
 }
 
-type DemoResult = { url: string; demo: ClinicDemo; demoUrl: string } | { url: string; error: string };
+type DemoResult =
+  | { url: string; demo: ClinicDemo; demoUrl: string; incomplete: boolean }
+  | { url: string; error: string };
 type CreateDemosResponse = { results: DemoResult[] } | { error: string };
 type ListDemosResponse = { demos: ClinicDemo[] };
 
@@ -274,7 +276,12 @@ export default function AdminDemosPage() {
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-display-xs text-ink">Demos generadas</h2>
+          <h2 className="text-display-xs text-ink">
+            Demos generadas
+            {!demosLoading && (
+              <span className="ml-2 text-body-sm font-normal text-slate">({demos.length})</span>
+            )}
+          </h2>
           <div className="flex items-center gap-4">
             <SortMenu rules={sortRules} onChange={setSortRules} />
             <button
@@ -356,6 +363,7 @@ export default function AdminDemosPage() {
                       </td>
                       <td className="px-3 py-3 align-top">
                         <div className="flex flex-col items-start gap-1.5">
+                          <ContactWhatsappButton demo={demo} />
                           <button
                             type="button"
                             onClick={() => setDetailsSlug(demo.slug)}
@@ -407,6 +415,54 @@ export default function AdminDemosPage() {
   );
 }
 
+function ContactWhatsappButton({ demo }: { demo: ClinicDemo }) {
+  const [justContacted, setJustContacted] = useState(false);
+  const [contacted, setContacted] = useState(() => {
+    try {
+      return localStorage.getItem(interaction1StorageKey(demo.slug)) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const demoUrl = `https://${brand.domain}/demo/${demo.slug}`;
+  const waHref = whatsappHref(demo.whatsapp, saludoMsg(demo.nombre));
+
+  async function handleClick() {
+    if (!waHref) return;
+    window.open(waHref, '_blank', 'noopener');
+    try {
+      await navigator.clipboard.writeText(demoUrl);
+    } catch {
+      // El portapapeles puede fallar (permisos, contexto no seguro): no bloquea el flujo.
+    }
+    try {
+      localStorage.setItem(interaction1StorageKey(demo.slug), '1');
+    } catch {
+      // localStorage puede no estar disponible; el check simplemente no persiste.
+    }
+    setContacted(true);
+    setJustContacted(true);
+    setTimeout(() => setJustContacted(false), 1500);
+  }
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={!waHref}
+        title={waHref ? undefined : 'Esta clínica no tiene un número de WhatsApp guardado'}
+        className="rounded-full bg-jade px-3 py-1.5 text-body-xs font-medium text-paper-warm disabled:opacity-40"
+      >
+        {justContacted ? 'Abierto y link copiado' : 'Contactar WhatsApp'}
+      </button>
+      {contacted && !justContacted && (
+        <Check size={16} strokeWidth={2} className="shrink-0 text-jade" aria-label="Clínica contactada" />
+      )}
+    </div>
+  );
+}
+
 function CopyRow({ value, onCopied }: { value: string; onCopied?: () => void }) {
   const [copied, setCopied] = useState(false);
 
@@ -438,7 +494,6 @@ function interaction1StorageKey(slug: string): string {
 }
 
 function DetailsModal({ demo, onClose }: { demo: ClinicDemo | null; onClose: () => void }) {
-  const [waOpened, setWaOpened] = useState(false);
   const [msgCopied, setMsgCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [storedSent] = useState(() => {
@@ -449,7 +504,7 @@ function DetailsModal({ demo, onClose }: { demo: ClinicDemo | null; onClose: () 
       return false;
     }
   });
-  const sent = storedSent || ((waOpened || msgCopied) && linkCopied);
+  const sent = storedSent || (msgCopied && linkCopied);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -474,7 +529,6 @@ function DetailsModal({ demo, onClose }: { demo: ClinicDemo | null; onClose: () 
   const demoUrl = `https://${brand.domain}/demo/${demo.slug}`;
   const saludo = saludoMsg(demo.nombre);
   const seguimiento = seguimientoMsg(demo.nombre);
-  const waHref = whatsappHref(demo.whatsapp, saludo);
 
   return (
     <div
@@ -490,23 +544,6 @@ function DetailsModal({ demo, onClose }: { demo: ClinicDemo | null; onClose: () 
           <button type="button" onClick={onClose} aria-label="Cerrar" className="text-slate hover:text-ink">
             <X size={20} strokeWidth={1.5} />
           </button>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <p className="text-body-md font-medium text-jade">WhatsApp</p>
-          {waHref ? (
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener"
-              onClick={() => setWaOpened(true)}
-              className="flex items-center justify-center rounded-full bg-jade px-5 py-3 text-center text-body-sm font-medium text-paper-warm"
-            >
-              Abrir chat de WhatsApp
-            </a>
-          ) : (
-            <p className="text-body-xs text-slate">Esta clínica no tiene un número de WhatsApp guardado.</p>
-          )}
         </div>
 
         <div className="flex flex-col gap-3">

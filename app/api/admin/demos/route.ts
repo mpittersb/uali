@@ -7,10 +7,11 @@ import {
   saveClinicAvatar,
   saveClinicLogo,
 } from '@/lib/demos/logo';
-import { fetchClinicInfo, ScrapeError } from '@/lib/demos/scrape';
+import { toClinicNameCase } from '@/lib/demos/format-name';
+import { fetchClinicInfo } from '@/lib/demos/scrape';
 import { generateUniqueSlug } from '@/lib/demos/slug';
 import { getDemoStore } from '@/lib/demos/store';
-import type { ClinicDemo } from '@/lib/demos/types';
+import { isDemoComplete, type ClinicDemo } from '@/lib/demos/types';
 
 const createDemoSchema = z.object({
   items: z
@@ -19,29 +20,40 @@ const createDemoSchema = z.object({
         url: z.string().trim().url(),
         telefono: z.string().trim().min(1).optional(),
         municipio: z.string().trim().min(1).optional(),
+        // Nombre tal como lo devolvió la búsqueda de Google Places, usado como
+        // respaldo cuando no se puede escanear la web (ver más abajo).
+        nombre: z.string().trim().min(1).optional(),
       }),
     )
     .min(1),
 });
 
-type DemoResult = { url: string; demo: ClinicDemo; demoUrl: string } | { url: string; error: string };
+type DemoResult =
+  | { url: string; demo: ClinicDemo; demoUrl: string; incomplete: boolean }
+  | { url: string; error: string };
 
 async function createDemoForUrl(
   url: string,
   telefono: string | undefined,
   municipio: string | undefined,
+  nombreFallback: string | undefined,
   origin: string,
 ): Promise<DemoResult> {
+  const existing = (await getDemoStore().list()).find((item) => item.sourceUrl === url);
+
   let scraped: { nombre: string; avatarUrl?: string; logoUrl?: string; whatsapp?: string; email?: string };
   try {
     scraped = await fetchClinicInfo(url);
-  } catch (error) {
-    const message = error instanceof ScrapeError ? error.message : 'Fallo al descargar la web';
-    return { url, error: message };
+  } catch {
+    // La web no se pudo escanear (404, timeout, etc.), pero eso no impide
+    // generar la demo: ya tenemos nombre por Google Places (o por una
+    // generación anterior). La demo se guarda igual, incompleta, en vez de
+    // perderse del todo.
+    scraped = { nombre: existing?.nombre ?? nombreFallback ?? 'Clínica dental' };
   }
+  scraped.nombre = toClinicNameCase(scraped.nombre);
 
   try {
-    const existing = (await getDemoStore().list()).find((item) => item.sourceUrl === url);
     const slug = existing ? existing.slug : await generateUniqueSlug(scraped.nombre);
 
     let localAvatarUrl: string | undefined;
@@ -83,7 +95,7 @@ async function createDemoForUrl(
 
     await getDemoStore().save(demo);
 
-    return { url, demo, demoUrl: `${origin}/demo/${demo.slug}` };
+    return { url, demo, demoUrl: `${origin}/demo/${demo.slug}`, incomplete: !isDemoComplete(demo) };
   } catch (error) {
     console.error('No se pudo guardar la demo', error);
     const message = error instanceof Error ? error.message : 'Fallo al guardar la demo';
@@ -99,16 +111,16 @@ export async function POST(request: Request) {
   }
 
   const origin = new URL(request.url).origin;
-  const uniqueItems = new Map<string, { telefono?: string; municipio?: string }>();
+  const uniqueItems = new Map<string, { telefono?: string; municipio?: string; nombre?: string }>();
   for (const item of parsed.data.items) {
     if (!uniqueItems.has(item.url)) {
-      uniqueItems.set(item.url, { telefono: item.telefono, municipio: item.municipio });
+      uniqueItems.set(item.url, { telefono: item.telefono, municipio: item.municipio, nombre: item.nombre });
     }
   }
 
   const results: DemoResult[] = [];
-  for (const [url, { telefono, municipio }] of Array.from(uniqueItems)) {
-    let result = await createDemoForUrl(url, telefono, municipio, origin);
+  for (const [url, { telefono, municipio, nombre }] of Array.from(uniqueItems)) {
+    let result = await createDemoForUrl(url, telefono, municipio, nombre, origin);
 
     // El guardado en Supabase puede fallar por un corte de red al leer la
     // respuesta aunque la escritura ya se haya confirmado en la base de
@@ -117,7 +129,7 @@ export async function POST(request: Request) {
     if ('error' in result) {
       const saved = (await getDemoStore().list()).find((item) => item.sourceUrl === url);
       if (saved) {
-        result = { url, demo: saved, demoUrl: `${origin}/demo/${saved.slug}` };
+        result = { url, demo: saved, demoUrl: `${origin}/demo/${saved.slug}`, incomplete: !isDemoComplete(saved) };
       }
     }
 
@@ -175,7 +187,7 @@ export async function PATCH(request: Request) {
     demo.logoUrl = await saveClinicLogo(slug, png);
   } else if (action === 'rename') {
     if (!nombre) return NextResponse.json({ error: 'Falta el nombre' }, { status: 400 });
-    demo.nombre = nombre;
+    demo.nombre = toClinicNameCase(nombre);
   } else if (action === 'set-municipio') {
     demo.municipio = municipio || undefined;
   }

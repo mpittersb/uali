@@ -9,9 +9,10 @@ type Status = 'idle' | 'loading' | 'done' | 'no-results' | 'error-key' | 'error-
 
 type SearchResponse = { results: ClinicResult[] } | { error: string };
 type ListDemosResponse = { demos: ClinicDemo[] };
-type CreateDemosResponse =
-  | { results: ({ url: string; demo: ClinicDemo; demoUrl: string } | { url: string; error: string })[] }
-  | { error: string };
+type DemoItemResult =
+  | { url: string; demo: ClinicDemo; demoUrl: string; incomplete: boolean }
+  | { url: string; error: string };
+type CreateDemosResponse = { results: DemoItemResult[] } | { error: string };
 type RowStatus = 'idle' | 'loading' | 'error';
 
 type PlacesLibrary = {
@@ -213,7 +214,14 @@ export default function ClinicasPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: [{ url: web, telefono: result.telefono ?? undefined, municipio: result.municipio || undefined }],
+          items: [
+            {
+              url: web,
+              telefono: result.telefono ?? undefined,
+              municipio: result.municipio || undefined,
+              nombre: result.nombre || undefined,
+            },
+          ],
         }),
       });
       const data = (await response.json()) as CreateDemosResponse;
@@ -263,6 +271,7 @@ export default function ClinicasPage() {
             url: result.web,
             telefono: result.telefono ?? undefined,
             municipio: result.municipio || undefined,
+            nombre: result.nombre || undefined,
           })),
         }),
       });
@@ -284,12 +293,13 @@ export default function ClinicasPage() {
         return;
       }
 
-      let okCount = 0;
+      let completeCount = 0;
+      let incompleteCount = 0;
+      let errorCount = 0;
       setRowStatus((prev) => {
         const next = { ...prev };
         for (const item of data.results) {
           next[item.url] = 'demo' in item ? 'idle' : 'error';
-          if ('demo' in item) okCount += 1;
         }
         return next;
       });
@@ -303,10 +313,20 @@ export default function ClinicasPage() {
       });
       setDemoUrls((prev) => {
         const next = new Set(prev);
-        for (const item of data.results) if ('demo' in item) next.add(item.url);
+        for (const item of data.results) {
+          if ('demo' in item) {
+            next.add(item.url);
+            if (item.incomplete) incompleteCount += 1;
+            else completeCount += 1;
+          } else {
+            errorCount += 1;
+          }
+        }
         return next;
       });
-      setBulkSummary(`${okCount} demos generadas, ${data.results.length - okCount} con error, ${skipped} saltadas.`);
+      setBulkSummary(
+        `${completeCount} demos completas, ${incompleteCount} incompletas, ${errorCount} con error, ${skipped} saltadas.`,
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Error de red';
       setRowStatus((prev) => {
