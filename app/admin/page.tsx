@@ -7,6 +7,39 @@ type DemoResult = { url: string; demo: ClinicDemo; demoUrl: string } | { url: st
 type CreateDemosResponse = { results: DemoResult[] } | { error: string };
 type ListDemosResponse = { demos: ClinicDemo[] };
 
+type SortField = 'nombre' | 'municipio' | 'telefono' | 'whatsapp' | 'createdAt';
+type SortDirection = 'asc' | 'desc';
+type SortRule = { field: SortField; direction: SortDirection };
+
+const SORT_FIELD_LABELS: Record<SortField, string> = {
+  nombre: 'Clínica',
+  municipio: 'Municipio',
+  telefono: 'Teléfono',
+  whatsapp: 'WhatsApp',
+  createdAt: 'Fecha de creación',
+};
+
+const DEFAULT_SORT_RULES: SortRule[] = [{ field: 'createdAt', direction: 'desc' }];
+
+function compareBySortRules(a: ClinicDemo, b: ClinicDemo, rules: SortRule[]): number {
+  for (const { field, direction } of rules) {
+    const left = a[field] ?? '';
+    const right = b[field] ?? '';
+    if (left === right) continue;
+    // Las filas sin valor van siempre al final, sea cual sea la dirección.
+    if (left === '') return 1;
+    if (right === '') return -1;
+    const result = left.localeCompare(right, 'es', { numeric: true, sensitivity: 'base' });
+    if (result !== 0) return direction === 'asc' ? result : -result;
+  }
+  return 0;
+}
+
+function sortDemos(demos: ClinicDemo[], rules: SortRule[]): ClinicDemo[] {
+  const effectiveRules = rules.length > 0 ? rules : DEFAULT_SORT_RULES;
+  return demos.slice().sort((a, b) => compareBySortRules(a, b, effectiveRules));
+}
+
 function parseUrls(input: string): string[] {
   const urls = input
     .split(',')
@@ -26,6 +59,7 @@ export default function AdminDemosPage() {
   const [imgVersion, setImgVersion] = useState<Record<string, number>>({});
   const [regenerating, setRegenerating] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [sortRules, setSortRules] = useState<SortRule[]>(DEFAULT_SORT_RULES);
 
   async function fetchDemos(): Promise<ClinicDemo[]> {
     const response = await fetch('/api/admin/demos');
@@ -219,14 +253,17 @@ export default function AdminDemosPage() {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="text-display-xs text-ink">Demos generadas</h2>
-          <button
-            type="button"
-            onClick={loadDemos}
-            className="text-body-sm text-jade underline disabled:opacity-50"
-            disabled={demosLoading}
-          >
-            Actualizar
-          </button>
+          <div className="flex items-center gap-4">
+            <SortMenu rules={sortRules} onChange={setSortRules} />
+            <button
+              type="button"
+              onClick={loadDemos}
+              className="text-body-sm text-jade underline disabled:opacity-50"
+              disabled={demosLoading}
+            >
+              Actualizar
+            </button>
+          </div>
         </div>
 
         {demosLoading && <p className="text-body-sm text-slate">Cargando…</p>}
@@ -263,10 +300,7 @@ export default function AdminDemosPage() {
                 </tr>
               </thead>
               <tbody>
-                {demos
-                  .slice()
-                  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                  .map((demo) => (
+                {sortDemos(demos, sortRules).map((demo) => (
                     <tr key={demo.slug} className="border-b border-ink/10 last:border-0">
                       <td className="px-3 py-3 align-top">
                         <AvatarCell
@@ -334,6 +368,102 @@ export default function AdminDemosPage() {
         )}
       </div>
     </main>
+  );
+}
+
+function SortMenu({ rules, onChange }: { rules: SortRule[]; onChange: (rules: SortRule[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const usedFields = new Set(rules.map((rule) => rule.field));
+  const availableFields = (Object.keys(SORT_FIELD_LABELS) as SortField[]).filter((field) => !usedFields.has(field));
+
+  function updateRule(index: number, patch: Partial<SortRule>) {
+    onChange(rules.map((rule, i) => (i === index ? { ...rule, ...patch } : rule)));
+  }
+
+  function removeRule(index: number) {
+    const next = rules.filter((_, i) => i !== index);
+    onChange(next.length > 0 ? next : DEFAULT_SORT_RULES);
+  }
+
+  function addRule() {
+    const field = availableFields[0];
+    if (!field) return;
+    onChange([...rules, { field, direction: 'asc' }]);
+  }
+
+  const summary =
+    rules.length === 0 || (rules.length === 1 && rules[0].field === 'createdAt')
+      ? 'Ordenar'
+      : `Ordenar (${rules.map((rule) => SORT_FIELD_LABELS[rule.field]).join(' → ')})`;
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative"
+      onBlur={(event) => {
+        if (!containerRef.current?.contains(event.relatedTarget as Node)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-1.5 rounded-full border border-ink/10 px-3 py-1.5 text-body-sm text-ink hover:border-jade/40"
+      >
+        {summary}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-20 mt-2 w-80 rounded-xl border border-ink/10 bg-paper-warm p-3 shadow-md">
+          <div className="flex flex-col gap-2">
+            {rules.map((rule, index) => (
+              <div key={rule.field} className="flex items-center gap-2">
+                <span className="text-body-xs text-slate">{index === 0 ? 'Ordenar por' : 'Después por'}</span>
+                <select
+                  value={rule.field}
+                  onChange={(event) => updateRule(index, { field: event.target.value as SortField })}
+                  className="flex-1 rounded-md border border-ink/10 bg-paper-warm px-2 py-1 text-body-sm text-ink outline-none focus:border-jade"
+                >
+                  <option value={rule.field}>{SORT_FIELD_LABELS[rule.field]}</option>
+                  {availableFields.map((field) => (
+                    <option key={field} value={field}>
+                      {SORT_FIELD_LABELS[field]}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => updateRule(index, { direction: rule.direction === 'asc' ? 'desc' : 'asc' })}
+                  title={rule.direction === 'asc' ? 'Ascendente' : 'Descendente'}
+                  className="rounded-md border border-ink/10 px-2 py-1 text-body-sm text-ink hover:border-jade/40"
+                >
+                  {rule.direction === 'asc' ? '↑' : '↓'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeRule(index)}
+                  title="Quitar nivel"
+                  className="rounded-md px-2 py-1 text-body-sm text-slate hover:text-red-600"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {availableFields.length > 0 && (
+            <button
+              type="button"
+              onClick={addRule}
+              className="mt-3 text-body-sm text-jade underline"
+            >
+              + Añadir otro nivel de orden
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
