@@ -12,7 +12,7 @@ Web de marketing de un servicio de **agente de WhatsApp para clínicas dentales 
 
 Solo clínicas dentales. No "clínicas", no "salud", no "pymes". Si una frase o un ejemplo sigue funcionando leído en otro tipo de negocio, está mal escrito.
 
-Una sola página (`/`). Su CTA es **"Prueba cómo sería tu agente"**: el visitante da la URL de su clínica y recibe un agente de prueba con sus tratamientos y su horario. Todo lo que dificulte medir la conversión de esa página es un error de diseño.
+Una sola página (`/`). Su CTA es **"Prueba cómo sería tu agente"**: la idea es que el visitante dé la URL de su clínica y reciba un agente de prueba. Hoy esa demo lleva el nombre y el logo de la clínica y resuelve tres cosas (primera visita, cambiar o anular una cita, seguros) sobre una agenda y unas aseguradoras simuladas. El agente no recibe el contenido de la web: no conoce los tratamientos, los precios ni el horario de la clínica, y si se le pregunta por ellos reconduce la conversación. Estado real del flujo en §7. Todo lo que dificulte medir la conversión de esa página es un error de diseño.
 
 **Precedencia entre archivos.** El copy, la arquitectura de secciones y la dirección visual de la landing están en `LANDING-DENTAL.md`. Léelo entero antes de tocar la landing y síguelo. Cuando los dos archivos difieran:
 
@@ -43,11 +43,19 @@ Cualquier aparición de la marca en la web importa `brand`. Cambiar el nombre de
 
 - Next.js (App Router) + TypeScript estricto + Tailwind
 - Despliegue en Vercel
-- Sin CMS, sin base de datos, sin autenticación
+- Sin CMS
 - Formularios: `react-hook-form` + `zod`
 - Sin librerías de componentes (nada de MUI, Chakra, shadcn completo). Componentes propios.
 - Sin librerías de animación pesadas. CSS y transiciones nativas; si hace falta algo más, `framer-motion` solo con justificación
 - Idioma: **español de España, tuteo**. Sin i18n, sin selector de idioma.
+
+### Servicios y piezas internas
+
+- **Supabase**: almacén de las demos por clínica. Una tabla, `demos` (slug, URL de origen, nombre, municipio, avatar, logo, teléfono, WhatsApp, email, fecha de creación y fecha de contacto), y un bucket público de Storage, `logos`, con el avatar y el logo de cada demo. RLS activado sin políticas: solo accede el servidor, con la service role key, a través de `lib/supabase.ts`. Esa key nunca lleva prefijo `NEXT_PUBLIC_`. El esquema está en `supabase/schema.sql`. Los leads del formulario no se guardan en Supabase: van al webhook (§7).
+- **Panel interno `/admin`**: crear, editar, marcar como contactadas y borrar demos, y buscar clínicas por municipio. `/admin` y `/api/admin/*` están protegidos con HTTP Basic Auth en `proxy.ts` (`ADMIN_BASIC_USER`, `ADMIN_BASIC_PASS`), sin sesiones. Si falta alguna de las dos variables, se deniega el acceso. `proxy.ts` también marca cada petición como `site`, `demo` o `admin` para que el layout quite el chrome de marketing y el banner de cookies en demos y admin.
+- **Modelo de lenguaje (`lib/llm/`)**: un único punto de entrada, `generateText(tarea, …)`. Cada tarea define su modelo y su API key por variable de entorno (hoy solo `agent`: `LLM_MODEL_AGENT`, `LLM_API_KEY_AGENT`), sin valores por defecto compartidos. El proveedor se deduce del prefijo del modelo (`claude-` → Anthropic, `gemini-` → Google). La respuesta se fuerza a una llamada de herramienta con esquema fijo, con un timeout de 20 s. Si la salida llega truncada, se lanza un error propio y el agente responde con un mensaje de reserva.
+- **Búsqueda de clínicas (`lib/places/`)**: Google Places Text Search ("clínica dental") limitada al rectángulo del municipio elegido. Pide hasta 60 resultados y se queda con las clínicas en funcionamiento que tienen teléfono o web. Solo se usa desde `/admin`. La consulta va desde el servidor con `GOOGLE_PLACES_SERVER_KEY`; el autocompletado de municipios usa en el navegador `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`.
+- **Demos (`lib/demos/`)**: escaneo de la web de la clínica, normalización de imágenes, slug, almacén y agente de conversación. Flujo completo en §7.
 
 ## 4. Dirección de diseño
 
@@ -133,6 +141,12 @@ content/forms/generic.ts    pasos del formulario
 content/legal/              textos legales
 lib/analytics.ts            capa de tracking
 lib/leads.ts                envío del lead al webhook
+lib/supabase.ts             cliente de Supabase, solo servidor (service role key)
+lib/demos/                  demos por clínica: escaneo, imágenes, slug, almacén y agente
+lib/llm/                    cliente del modelo de lenguaje y configuración por tarea
+lib/places/                 búsqueda de clínicas dentales en Google Places
+supabase/                   esquema SQL de la tabla demos
+scripts/                    scripts puntuales contra Supabase (migración inicial, normalizar nombres)
 ```
 
 ## 7. El formulario (el corazón del proyecto)
@@ -150,7 +164,19 @@ Un único motor, un único uso: página en `/empezar`. Es el destino del CTA "Pr
 - Estado del formulario en memoria (React). No uses `localStorage`.
 - Si el webhook falla, el usuario **no** ve un error: ve igualmente la confirmación y el enlace a Calendly, y el fallo se registra en el servidor. Perder el agendamiento por un webhook caído es peor que perder el registro del lead.
 
-⚠️ El flujo real de "escanear la web y montar un agente de prueba" **está sin definir**. Hasta que lo esté, el formulario es el destino del CTA y la pantalla de confirmación explica que le prepararemos el agente y le escribiremos. No inventes el escaneo ni prometas un plazo concreto.
+### Demos por clínica
+
+El escaneo y la demo existen, pero hoy se generan desde `/admin`, no desde el formulario:
+
+1. **Entrada**: una o varias URLs de clínicas, escritas a mano o elegidas en la búsqueda por municipio (`POST /api/admin/demos`).
+2. **Escaneo** (`lib/demos/scrape.ts`): descarga la página raíz y extrae solo el nombre, un icono cuadrado (avatar), el logotipo, los móviles españoles que aparezcan (se asumen WhatsApp) y el email. No guarda ni interpreta ningún otro contenido. Si la web no responde, la demo se crea igual con el nombre que venga de Google Places.
+3. **Generación**: el nombre se normaliza (`format-name.ts`) y las imágenes se pasan a PNG con `sharp` y se suben al bucket `logos` (`logo.ts`). Después se genera un slug único a partir del nombre (`slug.ts`) y la demo se guarda en la tabla `demos` (`store.ts`). Si falta algún dato, la demo queda marcada como incompleta pero se guarda.
+4. **Demo pública**: `/demo/[slug]` muestra la conversación dentro de un marco de móvil, y `/api/og/[slug]` sirve su imagen Open Graph con el logo de la clínica.
+5. **Chat**: `POST /api/demo/[slug]/chat` → `lib/demos/agent.ts`. El agente recibe el nombre de la clínica y unos huecos de agenda, una cita existente y tres aseguradoras, todo simulado y estable por slug (`availability.ts`). Resuelve primera visita, cambio o anulación de cita y seguros, y aplica las mismas reglas clínicas y de copy de este archivo. Si el paciente pide hablar con una persona, añade un enlace a Calendly. Las conversaciones no se guardan.
+
+El hero de la landing usa el mismo agente, con una clínica ficticia definida en `content/landing-dental.ts`, a través de `POST /api/hero-demo/chat`. Esa clínica no se guarda en `demos`.
+
+⚠️ El CTA público todavía no lleva a la demo. Hoy los botones de la landing dicen "Habla con nosotros" y abren Calendly directamente; `/empezar` existe pero ningún botón enlaza a él, y aunque se usara, el formulario solo envía el lead al webhook y no genera ninguna demo. Falta decidir cuándo vuelve el CTA "Prueba cómo sería tu agente" a `/empezar` y si el envío debe generar la demo automáticamente. No prometas un plazo concreto.
 
 ## 8. Tracking
 
@@ -170,15 +196,11 @@ Los scripts de tracking **solo se cargan tras aceptar cookies**. Esto no es opci
 
 Se generan cuatro páginas: aviso legal, política de privacidad, política de cookies y términos. Textos completos y adaptados a lo que hace realmente la web (formulario, webhook, Calendly, píxel).
 
-Instrucciones explícitas del usuario, respétalas:
-
-- El responsable se identifica **solo con el nombre de la iniciativa** (`brand.name`) y el email de contacto.
-- **No incluyas NIF, razón social ni dirección postal.** No los pidas ni dejes campos para ellos.
-- No añadas avisos del tipo "consulta con un asesor" en el propio texto legal.
+Los datos identificativos del responsable salen de `config/brand.ts` y nunca se escriben a mano en los textos legales.
 
 Banner de cookies: bloquea scripts no esenciales hasta el consentimiento, con opción de rechazar tan visible como la de aceptar, y la elección persistida en cookie propia.
 
-⚠️ Los textos legales actuales cubren un formulario de contacto. **No cubren el tratamiento de conversaciones de pacientes**, que a efectos de RGPD son dato de salud. Cuando se defina el agente real, esta sección se queda corta y hay que revisarla. No redactes tú una política de datos de paciente: es una decisión del usuario.
+Cualquier cambio en el tratamiento de datos del agente requiere revisar la política de privacidad antes de desplegarlo.
 
 ## 10. Cómo trabajar
 
