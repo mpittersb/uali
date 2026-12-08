@@ -20,9 +20,9 @@ export async function generateMetadata({
 
   const title = `Agente de WhatsApp para ${demo.nombre}`;
   const description = 'Escríbele como lo haría un paciente y sorpréndete de cómo responde.';
-  // El subdominio de demos reescribe cualquier ruta que no sea "/" a /demo/*
-  // (ver proxy.ts), así que /api/og no puede vivir ahí: se sirve desde el
-  // dominio principal.
+  // Las demos se sirven en el dominio principal bajo /demo/[slug] (proxy.ts
+  // solo las marca como sección "demo", sin reescribir rutas). og:image
+  // necesita una URL absoluta, así que se construye con brand.domain.
   const ogImageUrl = `https://${brand.domain}/api/og/${demo.slug}`;
 
   return {
