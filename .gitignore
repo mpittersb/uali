@@ -12,3 +12,7 @@ coverage
 # Demos generadas en local (ver lib/demos/store.json.ts): en producción
 # se comitean vía API de GitHub, no deben mezclarse con las de desarrollo.
 data/demos/
+
+# Logos de clínicas: viven en el bucket "logos" de Supabase, nunca en el repo.
+public/logos/*
+!public/logos/logo-uali.svg
