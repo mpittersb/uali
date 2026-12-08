@@ -179,6 +179,9 @@ El hero de la landing usa el mismo agente, con una clínica ficticia definida en
 
 ⚠️ El CTA público todavía no lleva a la demo. Hoy los botones de la landing dicen "Habla con nosotros" y abren Calendly directamente; `/empezar` existe pero ningún botón enlaza a él, y aunque se usara, el formulario solo envía el lead al webhook y no genera ninguna demo. Falta decidir cuándo vuelve el CTA "Prueba cómo sería tu agente" a `/empezar` y si el envío debe generar la demo automáticamente. No prometas un plazo concreto.
 
+⚠️ Antes de reactivar el despliegue: implementar rate limit en las rutas de chat (por IP + tope global diario) y límites de tamaño en el historial. Propuesta: tabla `rate_limits` en Supabase (RLS sin políticas) y una función SQL que cuenta en una sola llamada los mensajes por minuto y por día de cada IP (guardada como hash SHA-256 con sal) y el total diario de todas las IPs; el tope global se lee de `RATE_LIMIT_GLOBAL_DAILY`.
+En las rutas, `zod` limita el historial a 40 mensajes y 500 caracteres por texto del paciente, una respuesta `429` muestra un aviso en el chat, y si Supabase falla la petición pasa y se registra en el log.
+
 ## 8. Tracking
 
 Una sola función en `lib/analytics.ts`:
