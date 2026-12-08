@@ -59,7 +59,7 @@ Cualquier aparición de la marca en la web importa `brand`. Cambiar el nombre de
 
 ## 4. Dirección de diseño
 
-La referencia es **kokuai.com** en estructura y limpieza (secciones muy claras, mucho aire, tarjetas, tono tranquilo y profesional, cero agresividad visual), combinada con un registro más oscuro y técnico en las secciones de argumentación. El resultado buscado: **alternancia de bloques claros y oscuros**, no una web toda clara ni toda oscura.
+La referencia es **Referencia C** (pilar 3 de `LANDING-DENTAL.md` §4) en estructura y limpieza (secciones muy claras, mucho aire, tarjetas, tono tranquilo y profesional, cero agresividad visual), combinada con un registro más oscuro y técnico en las secciones de argumentación. El resultado buscado: **alternancia de bloques claros y oscuros**, no una web toda clara ni toda oscura.
 
 Sobre esa base, la landing es de sector sanitario: sobriedad por delante de espectáculo. El exceso de promesa resta credibilidad con este comprador en lugar de sumarla.
 
@@ -87,7 +87,8 @@ El verde es un guiño a WhatsApp, no una copia. **Nunca uses el verde de WhatsAp
 
 ### Tipografía
 
-- Display y cuerpo: **Figtree** (variable, vía `next/font/google`) — titulares y texto
+- Display: **Bricolage Grotesque** (variable, vía `next/font/google`) — solo titulares de sección y hero
+- Cuerpo: **Figtree** (variable, vía `next/font/google`) — texto
 - Utilidad/mono: **JetBrains Mono** — solo para horas, etiquetas de datos, eyebrows de sección y los sellos de tiempo de las conversaciones
 
 Escala tipográfica definida en el config de Tailwind. Titulares en peso alto y `tracking` ajustado; nada de titulares de 300.

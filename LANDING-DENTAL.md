@@ -79,7 +79,7 @@ Reemplazos de vocabulario, obligatorios en toda la página:
 
 Destilados de las referencias. No copiar sus textos: copiar la **función** que cumple cada pieza.
 
-### Pilar 1 — La urgencia de no quedarse fuera (de Auryx)
+### Pilar 1 — La urgencia de no quedarse fuera (de Referencia A)
 El dolor no es "trabajas mucho". El dolor es **que la clínica de al lado ya contesta y tú no**. La competencia por un paciente nuevo se decide en minutos, no en calidad clínica. Este marco aparece dos veces: al principio en negativo (el problema) y al final en positivo (el tipo de clínica en la que te conviertes).
 
 Reglas al usarlo:
@@ -87,12 +87,12 @@ Reglas al usarlo:
 - Nunca "la IA va a arrasar". Sí: "el paciente ya no espera".
 - Cerrar siempre en positivo. La última sección no da miedo, da pertenencia.
 
-### Pilar 2 — Probar antes de hablar (de Digaclinic)
+### Pilar 2 — Probar antes de hablar (de Referencia B)
 La conversión no es un formulario, es una **demostración**. Dos piezas hacen ese trabajo:
 - **Demo en el hero:** se interactúa, no se mira. Ver sección 8.1.
 - **Calculadora de pérdidas:** ver sección 8.2. Es el gancho intermedio que justifica la demo personalizada.
 
-### Pilar 3 — Credibilidad de sector (de Kokuai)
+### Pilar 3 — Credibilidad de sector (de Referencia C)
 Lo que convierte una landing genérica en una landing dental:
 - Se nombra el software de gestión que ya usan.
 - Se enseña producto real, no ilustraciones abstractas.
@@ -142,7 +142,7 @@ Orden definitivo. Cada sección lleva: eyebrow, titular, cuerpo, y su layout.
 - **Nota:** el hero actual (`Mientras tú duermes…`) funciona bien de estructura pero es genérico. Se conserva la composición, se reescribe el texto en clave dental y el mockup estático se sustituye por la demo real.
 
 ### S2 — Barra de credibilidad ⚠️ NO CONSTRUIDA
-No aparece en la página publicada. El contenido (`credibility` en `content/landing-dental.ts`) sigue definido pero sin usar. Justo debajo del hero, franja de altura contenida. **Aquí es donde Auryx pone métricas de resultados. Nosotros todavía no tenemos clientes, así que no ponemos métricas de resultados.**
+No aparece en la página publicada. El contenido (`credibility` en `content/landing-dental.ts`) sigue definido pero sin usar. Justo debajo del hero, franja de altura contenida. **Aquí es donde Referencia A pone métricas de resultados. Nosotros todavía no tenemos clientes, así que no ponemos métricas de resultados.**
 En su lugar, tres o cuatro hechos verificables del propio servicio:
 - `Responde en segundos, 24/7`
 - `Solo clínicas dentales`
@@ -385,7 +385,7 @@ Al terminar cada fase, para y resume qué has hecho y qué `TODO` has dejado abi
 - [ ] El CTA dice exactamente lo mismo en los cuatro sitios.
 - [ ] No hay un solo número que no sea verificable o calculado por el visitante.
 - [ ] No hay nombres de software de gestión sin confirmar.
-- [ ] El amarillo solo está en los CTA.
+- [ ] El acid solo está en los CTA.
 - [ ] La demo del hero deriva siempre ante dolor agudo, sangrado o traumatismo, igual que la demo real.
 - [ ] La carcasa de móvil del hero se mantiene en todos los anchos, incluido 360 px.
 - [ ] Legible y usable a 360 px de ancho.
