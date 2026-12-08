@@ -28,13 +28,27 @@ function withSectionHeader(request: NextRequest, section: 'demo' | 'admin' | 'si
   return headers;
 }
 
+// Las demos son de clínicas reales y se envían en privado: fuera de buscadores.
+// Complementa el meta robots de app/demo/[slug]/page.tsx y cubre también
+// respuestas que no son HTML (la imagen Open Graph).
+function noIndex(response: NextResponse): NextResponse {
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return response;
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Demos en /demo/<slug>: misma sección "demo" limpia (sin chrome de
   // marketing ni banner de cookies, ver app/layout.tsx).
   if (pathname.startsWith('/demo')) {
-    return NextResponse.next({ request: { headers: withSectionHeader(request, 'demo') } });
+    return noIndex(NextResponse.next({ request: { headers: withSectionHeader(request, 'demo') } }));
+  }
+
+  // Imagen Open Graph de cada demo: lleva el logo de una clínica real, tampoco
+  // debe indexarse.
+  if (pathname.startsWith('/api/og/')) {
+    return noIndex(NextResponse.next({ request: { headers: withSectionHeader(request, 'site') } }));
   }
 
   // Panel interno de creación de demos: protegido con HTTP Basic Auth propio,

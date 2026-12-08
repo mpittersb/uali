@@ -6,6 +6,10 @@ import { DemoCallout } from '@/components/DemoCallout';
 import { DemoChatInterface } from '@/components/DemoChatInterface';
 import { PhoneFrame } from '@/components/PhoneFrame';
 
+// Cada demo es de una clínica real y se envía en privado: no debe aparecer
+// en buscadores. proxy.ts añade además la cabecera X-Robots-Tag.
+const NO_INDEX: Metadata['robots'] = { index: false, follow: false };
+
 export async function generateMetadata({
   params,
 }: {
@@ -15,7 +19,7 @@ export async function generateMetadata({
   const demo = await getDemoStore().get(slug);
 
   if (!demo) {
-    return { title: 'Demo no encontrada' };
+    return { title: 'Demo no encontrada', robots: NO_INDEX };
   }
 
   const title = `Agente de WhatsApp para ${demo.nombre}`;
@@ -27,6 +31,7 @@ export async function generateMetadata({
 
   return {
     title,
+    robots: NO_INDEX,
     openGraph: {
       title,
       description,
